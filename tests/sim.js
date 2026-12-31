@@ -35,7 +35,7 @@ function play(mi, style, seed) {
     }
   };
   while (!g.over && g.time < 6000) {
-    if (!g.active) { hist.push(g.lives); spend(); g.startWave(); }
+    if (!g.active) { hist.push(g.lives); if (!process.env.PRISA) while (g.foraging()) g.update(1 / 30); spend(); g.startWave(); } // PRISA=1: no espera a las obreras
     if (++idle % 60 === 0) {
       spend();
       if (style !== 'novato' && g.enemies.length > 5 || g.enemies.some((e) => e.def.boss)) {

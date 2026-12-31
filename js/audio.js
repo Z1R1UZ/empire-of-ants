@@ -43,6 +43,7 @@
     acecha: () => { tone(70, 52, 0.9, 'sawtooth', 0.35); hiss(0.7, 0.35, 140); }, golpe: () => { hiss(0.22, 1, 260); tone(120, 40, 0.3, 'triangle', 0.8); }, suelta: () => arp([392, 523, 659], 0.06, 0.5),
     atrapa: () => { hiss(0.08, 0.9, 2600); tone(720, 160, 0.16, 'square', 0.45); }, libera: () => { tone(260, 620, 0.16, 'triangle', 0.55); },
     bolarota: () => { hiss(0.22, 0.9, 520); tone(150, 55, 0.2, 'triangle', 0.6); },
+    forraje: () => tone(880, 1180, 0.07, 'triangle', 0.22), carga: () => { hiss(0.5, 0.35, 2800); }, rocia: () => { hiss(0.35, 1, 1900); tone(300, 90, 0.2, 'sawtooth', 0.35); }, estalla: () => { hiss(0.3, 0.9, 900); tone(200, 60, 0.22, 'square', 0.4); },
     disable: () => tone(500, 120, 0.2, 'triangle', 0.6),
   };
   A.play = function (n) {

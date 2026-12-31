@@ -78,6 +78,7 @@
       <li>Contra voladores: obrera, tejedora, ácida o bala. Contra corazas: ácida o bala.</li>
       <li>Los cinco jefes son gigantes: golpean desde fuera del mapa, cada vez más cerca del nido. Un aro rojo avisa dónde; hiérelos mientras asoman y, si les duele bastante, sueltan y retroceden. La lagartija deja su cola como señuelo: destrúyela cuanto antes.</li>
       <li>Toca piedras, hongos, tallos o migas del mapa cuando haya invasores: ruedan, envenenan, cortan el paso o los distraen. Una vez por oleada.</li>
+      <li>Entre oleadas, seis obreras salen a buscar comida. Espéralas y la dejan en el nido; si empiezas antes, vuelven sin nada.</li>
       <li>Entre oleadas puedes mover gratis cualquier hormiga: selecciónala y pulsa Mover.</li>
       <li>En la cocina alguien enciende la luz de vez en cuando: los invasores se quedan quietos un momento y luego corren.</li>
       <li>En el tronco podrido hay túneles: tus hormigas no pueden herir a quien va por dentro. Las piedras y el enjambre sí entran.</li>
@@ -217,7 +218,7 @@
       $('#food').textContent = Math.floor(G.food); $('#lives').textContent = G.lives; $('#lives').className = G.lives <= G.maxLives * 0.3 ? 'bad' : '';
       $('#wave').textContent = G.endless ? G.wave : `${G.wave}/${G.map.waves}`; $('#speed').innerHTML = `<svg viewBox="0 0 ${speed * 12} 16">${[0, 1, 2].slice(0, speed).map((i) => `<path d="M${i * 12 + 1} 1l10 7-10 7z"/>`).join('')}</svg>`; $('#speed').setAttribute('aria-label', `Velocidad ${speed}`);
       const n = $('#next'), can = G.canStart(); n.disabled = !can; n.title = can ? `Espacio. Vienen: ${preview()}` : '';
-      n.innerHTML = !can ? (G.queue.length ? 'En camino…' : 'Última oleada') : G.active ? `Adelantar<small>+${10 + G.wave * 2} de comida</small>` : `Oleada ${G.wave + 1}<small>Empezar</small>`;
+      n.innerHTML = !can ? (G.queue.length ? 'En camino…' : 'Última oleada') : G.active ? `Adelantar<small>+${10 + G.wave * 2} de comida</small>` : `Oleada ${G.wave + 1}<small>${G.foraging() ? `+${G.foraging()} en camino` : 'Empezar'}</small>`;
       shop.querySelectorAll('.card').forEach((b) => { const k = b.dataset.tower; b.classList.toggle('on', ui.build === k); b.classList.toggle('poor', G.food < EOA.TOWERS[k].cost || G.atMax(k)); });
       panel();
     }
@@ -325,7 +326,7 @@
         case 'new': if (e.type !== 'termita') toast(e.type, EOA.ENEMIES[e.type].name, EOA.ENEMIES[e.type].desc); break;
         case 'win': save.stars[G.map.id] = Math.max(save.stars[G.map.id] || 0, e.stars); store(); A.play('win'); clear(); dialogs.win(e.stars); break;
         case 'lose': A.play('lose'); A.mode('calma'); clear(); dialogs.lose(); break;
-        case 'build': case 'upgrade': case 'sell': case 'leak': case 'drop': case 'power': case 'disable': case 'atrapa': case 'libera': case 'bolarota': case 'acecha': case 'golpe': case 'suelta': case 'bite': A.play(e.t); break;
+        case 'build': case 'upgrade': case 'sell': case 'leak': case 'drop': case 'power': case 'disable': case 'atrapa': case 'libera': case 'bolarota': case 'forraje': case 'carga': case 'rocia': case 'estalla': case 'acecha': case 'golpe': case 'suelta': case 'bite': A.play(e.t); break;
       }
     }
     G.events.length = 0;

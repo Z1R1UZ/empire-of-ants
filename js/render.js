@@ -20,7 +20,7 @@
       this.pa = { a: new Float32Array(11 * 1400), n: 0 }; this.reset(); this.size();
       this.calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
-    reset() { this.giants = new Map(); this.lux = 0; this.flick = 0; this.parts = []; this.texts = []; this.dead = []; this.drops = []; this.shake = 0; this.flash = 0; this.dt = 0; this.sig = null; this.calmK = 1; }
+    reset() { this.fo = null; this.giants = new Map(); this.lux = 0; this.flick = 0; this.parts = []; this.texts = []; this.dead = []; this.drops = []; this.shake = 0; this.flash = 0; this.dt = 0; this.sig = null; this.calmK = 1; }
     /* auto: baja de nivel solo si el equipo no llega; si no, respeta lo elegido */
     setQuality(level, auto) {
       this.level = level; this.prof = QUALITY[level]; this.auto = auto; this.q = this.prof.res; this.avg = 16; this.seen = 0; this.gl.quality(this.prof); this.sig = null; if (this.world) { this.world.dens = this.prof.dens; this.world.sync([], null); } this.size();
@@ -97,6 +97,10 @@
         case 'abre': this.shake = 0.35; this.smoke(x, 0.3, z, 16, '#8a684c', 0.5, 1.8); this.burst(x, 0.4, z, 30, 3.6, ['#6e4e38', '#8a664c', '#4c3426']); break;
         case 'parpadeo': this.flick = 1.2; break;
         case 'golpe': this.shake = 0.45; this.smoke(x, 0.2, z, 18, '#c9b08a', 0.42, 1.9); this.burst(x, 0.3, z, 22, 3.4, ['#8a6a48', '#c9b08a', '#5e4632']); this.ringFx(x, 0.12, z, 1.7, '#ffe2b0', 0.45); break;
+        case 'carga': this.text(x, 1.2, z, '¡Va a rociar!', '#ffb060', true); break;
+        case 'rocia': { const a = [x, 0.45, z], b = [e.tx / U, H + 0.45, e.ty / U]; for (let i = 0; i < 60; i++) { const k = Math.random(), w = k * 0.75, p = V.lerp(a, b, k); this.p({ x: p[0] + (Math.random() - 0.5) * w, y: p[1] + Math.sin(k * PI) * 0.35 + (Math.random() - 0.5) * w * 0.5, z: p[2] + (Math.random() - 0.5) * w, vx: (b[0] - a[0]) * 0.4, vy: 0.5, vz: (b[2] - a[2]) * 0.4, t: 0.35 + k * 0.5, c: col(i % 3 ? '#ffd27a' : '#fff2d0'), s0: 0.12, s1: 0.3, k: 1, a: 0.75, add: 0.35 }); } this.smoke(b[0], b[1], b[2], 12, '#f0dcb0', 0.4, 1.3); this.shake = Math.max(this.shake, 0.15); break; }
+        case 'estalla': this.burst(x, 0.4, z, 34, 3.6, ['#ffb84a', '#ffe6a0', '#c8622a']); this.ringFx(x, 0.12, z, e.r / U, '#ffc060', 0.4); this.smoke(x, 0.4, z, 9, '#f0dcb0', 0.35, 1.3); break;
+        case 'forraje': { const n = this.world.nest; this.text(n[0], 1.5, n[1], '+' + e.n, '#d2f58a'); break; }
         case 'bolarota': this.burst(x, 0.4, z, 30, 3.4, ['#8a6238', '#5a3a20', '#d8b468']); this.smoke(x, 0.3, z, 9, '#8a6a48', 0.32, 1.4); break;
         case 'atrapa': this.burst(e.tx / U, H + 0.6, e.ty / U, 16, 2.6, ['#d8e88a', '#ffffff']); this.text(x, 1.6, z, '¡La atrapa!', '#ff9a7a', true); this.shake = Math.max(this.shake, 0.18); break;
         case 'libera': if (e.free) { this.text(x, 1.5, z, '¡Libre!', '#b8f08a', true); this.burst(x, 0.7, z, 18, 3, ['#ffe27a', '#d8e88a']); } break;
@@ -125,9 +129,11 @@
       if (t.held && t.held.alive && t.held.rx !== undefined) t.grabPos = t.held; t.lift = Math.max(0, Math.min(1, (t.lift || 0) + (t.held ? 5 : -4) * this.dt)); if (t.lift > 0 && t.grabPos) { this.captive(t, lv); return; }
       const pop = t.pop > 0 ? 1 + Math.sin((t.pop / 0.35) * PI) * 0.18 : 1, k = Math.max(0, t.anim / 0.18), atk = Math.sin(k * PI), off = t.off > 0, fw = t.s.melee ? atk * 0.26 : -atk * 0.05;
       gl.add(`base:${t.type}:${lv}`, x, H - 0.02, z, pop * EOA.STAND, { yaw: 0.35 }); if (t.level > 4) gl.add(`rango:${t.type}:${t.level}`, x, H - 0.02, z, pop * EOA.STAND, { yaw: 0.35 });
-      gl.add(modelOf(t), x + Math.cos(t.yaw) * fw, H + EOA.BASE_Y[lv] * EOA.STAND * (t.type === 'pastora' ? 0.6 : 1), z - Math.sin(t.yaw) * fw, EOA.ANT * pop * (lv === 4 ? 1.14 + (t.level - 4) * 0.04 : 0.94 + lv * 0.04), { yaw: t.yaw, atk: off ? 0 : atk, walk: 1.6, sy: 1 + Math.sin(gl.time * 3 + t.id) * 0.018 - atk * 0.05, tint: off ? [0.75, 0.75, 0.8, 0.55] : null });
+      gl.add(modelOf(t), x + Math.cos(t.yaw) * fw, H + EOA.BASE_Y[lv] * EOA.STAND * (t.type === 'pastora' ? 0.6 : 1), z - Math.sin(t.yaw) * fw, EOA.ANT * pop * (lv === 4 ? 1.14 + (t.level - 4) * 0.04 : 0.94 + lv * 0.04), { yaw: t.yaw, atk: off ? 0 : atk, walk: 1.6, sy: 1 + Math.sin(gl.time * 3 + t.id) * 0.018 - atk * 0.05, tint: off ? (t.burnt > G.time ? [0.95, 0.5, 0.12, 0.5] : [0.75, 0.75, 0.8, 0.55]) : null });
       if (t.level > 5 && !off && Math.random() < this.dt * 3) { const a = Math.random() * 6.28; this.p({ x: x + Math.cos(a) * 0.45, y: H + 0.2, z: z + Math.sin(a) * 0.45, vy: 0.9, t: 1, c: col('#ffc84a'), s0: 0.08, add: 1 }); }
-      if (off) gl.add('capullo', x, H + EOA.BASE_Y[lv] * EOA.STAND, z, 0.78, {});
+      const burnt = off && t.burnt > G.time;
+      if (burnt && Math.random() < this.dt * 16) this.p({ x: x + (Math.random() - 0.5) * 0.6, y: H + 0.4, z: z + (Math.random() - 0.5) * 0.6, vy: 0.9, t: 0.9, c: col('#f4e4c0'), s0: 0.12, s1: 0.32, k: 3, a: 0.5 });
+      if (off && !burnt) gl.add('capullo', x, H + EOA.BASE_Y[lv] * EOA.STAND, z, 0.78, {});
       if (G.rage > 0 && Math.random() < this.dt * 9) this.p({ x: x + (Math.random() - 0.5) * 0.7, y: H + 0.3, z: z + (Math.random() - 0.5) * 0.7, vy: 1.2, t: 0.8, c: col('#ff8ad0'), s0: 0.14, add: 0.8 });
       if (t.type === 'fuego' && Math.random() < this.dt * 5) this.p({ x: x + Math.cos(t.yaw) * 0.5, y: H + 0.85, z: z - Math.sin(t.yaw) * 0.38, vy: 0.9, t: 0.6, c: col('#ff9a3a'), s0: 0.07, add: 1 });
     }
@@ -143,7 +149,7 @@
       if (e.safe) { this.under(e); return; }
       const D = e.def, p = this.at(e.path, e.d, e.off), [s0] = EOA.BODY[e.type], y0 = this.hy(p.x, p.z) + 0.01; let y = D.fly ? 1.35 + Math.sin(e.t * 4) * 0.09 : y0, pitch = 0; if (D.decoy) y += Math.max(0, 1 - e.t * 2.2) ** 2 * 5;
       if (e.leap > 0) { const k = e.leap / D.leap.t; y += Math.sin(k * PI) * (D.boss ? 0.95 : 0.6); pitch = Math.cos(k * PI) * -0.5; }
-      const face = e.grip ? Math.atan2(-(e.grip.t.y / U - p.z), e.grip.t.x / U - p.x) : p.yaw; e.yaw = e.yaw === undefined ? face : angLerp(e.yaw, face, Math.min(1, this.dt * 10)); const k = e.stun > 0 || e.held > 0 || e.grip ? 0 : e.slowT > 0 ? e.slowF : 1; e.walk = (e.walk || 0) + this.dt * k * (D.boss ? 5 : 7 + D.speed * 0.16) * (e.angry ? 1.8 : 1);
+      const face = e.wind > 0 ? Math.atan2(-(e.aim.y / U - p.z), e.aim.x / U - p.x) + PI : e.grip ? Math.atan2(-(e.grip.t.y / U - p.z), e.grip.t.x / U - p.x) : p.yaw; e.yaw = e.yaw === undefined ? face : angLerp(e.yaw, face, Math.min(1, this.dt * 10)); const k = e.stun > 0 || e.held > 0 || e.grip || e.wind > 0 ? 0 : e.slowT > 0 ? e.slowF : 1; e.walk = (e.walk || 0) + this.dt * k * (D.boss ? 5 : 7 + D.speed * 0.16) * (e.angry ? 1.8 : 1);
       const grow = Math.min(1, 0.25 + (e.d / 14) * 0.75), s = s0 * (e.path.segs.length === 1 && !D.fly ? 1 : grow); Object.assign(e, { rx: p.x, ry: y, rz: p.z });
       if (D.stealth) { e.cam = (e.cam === undefined ? 1 : e.cam) + ((G.camo(e) ? 1 : 0) - (e.cam === undefined ? 1 : e.cam)) * Math.min(1, this.dt * 6); if (e.cam > 0.6 && Math.random() < this.dt * 2.5) this.p({ x: p.x + (Math.random() - 0.5) * 0.7, y: y + 0.3 + Math.random() * 0.7, z: p.z, vy: 0.15, t: 0.8, c: col('#dfe8a0'), s0: 0.05, k: 1, a: 0.7 }); }
       const tint = e.cam > 0.03 && !(e.flash > 0) ? [...this.world.floor, 0.8 * e.cam] : e.flash > 0 ? [1.3, 1.1, 0.8, D.boss ? 0.13 : 0.38] : e.poison ? [0.3, 0.75, 0.04, 0.32] : e.burn ? [1, 0.25, 0.02, 0.35] : e.slowT > 0 ? [0.7, 0.85, 1, 0.2] : e.angry ? [0.9, 0.12, 0.04, 0.2] : null;
@@ -151,7 +157,7 @@
         e.turn = (e.turn === undefined ? 1 : e.turn) + ((e.ball ? 1 : 0) - (e.turn === undefined ? 1 : e.turn)) * Math.min(1, this.dt * 7); pitch = -0.32 * e.turn; y += 0.1 * e.turn;
         if (e.ball) { const B = e.ball, q = B.hp / B.max, r = (0.36 + 0.12 * q) * grow, bx = B.x / U, bz = B.y / U; if (B.flash > 0) B.flash -= this.dt; Object.assign(B, { rx: bx, ry: this.hy(bx, bz) + r * 2, rz: bz }); this.gl.add('bola', bx, this.hy(bx, bz) + r, bz, r, { yaw: p.yaw, pitch: -e.d / U / r, tint: B.flash > 0 ? [1.3, 1.1, 0.8, 0.3] : null }); if (k && Math.random() < this.dt * 5) this.smoke(bx, 0.1, bz, 1, '#a08560', 0.14, 0.3); }
       }
-      this.gl.add(e.type, p.x, y, p.z, s, { yaw: e.yaw + (e.turn || 0) * PI, pitch, walk: e.walk, tint, atk: e.grip ? Math.min(1, (D.grab.t - e.grip.k) * 7) : e.disCd > (D.disable ? D.disable.cd - 0.4 : 99) ? 1 : 0, sy: D.boss ? 1 + Math.sin(e.t * 3) * 0.02 : 1 });
+      this.gl.add(e.type, p.x, y, p.z, s, { yaw: e.yaw + (e.turn || 0) * PI, pitch, walk: e.walk, tint, atk: D.spray ? (e.wind > 0 ? Math.min(1, (D.spray.wind - e.wind) * 4) : Math.max(0, 1 - (D.spray.cd - e.sprayCd) * 3)) : e.grip ? Math.min(1, (D.grab.t - e.grip.k) * 7) : e.disCd > (D.disable ? D.disable.cd - 0.4 : 99) ? 1 : 0, sy: D.boss ? 1 + Math.sin(e.t * 3) * 0.02 : 1 });
       if (e.poison && Math.random() < this.dt * 7) this.p({ x: p.x, y: y + 0.4, z: p.z, vy: 0.7, t: 0.6, c: col('#b8f03a'), s0: 0.1, k: 1, a: 0.8 });
       if (e.burn && Math.random() < this.dt * 14) this.p({ x: p.x + (Math.random() - 0.5) * 0.3, y: y + 0.3, z: p.z, vy: 1.3, t: 0.45, c: col('#ff8a2a'), s0: 0.2, add: 1 });
       if (e.slowT > 0 && Math.random() < this.dt * 4) this.p({ x: p.x, y: y0 + 0.08, z: p.z, t: 0.5, c: [1, 1, 1], s0: 0.24, s1: 0.3, k: 2, a: 0.6 });
@@ -203,8 +209,10 @@
       if (this.dt) this.p({ x, y, z: z + fl, t: q.kind === 'fuego' ? 0.35 : 0.16, c: col(c), s0: q.kind === 'fuego' ? 0.26 : 0.1, a: 0.7, add: q.kind === 'seda' ? 0.2 : 0.8 });
     }
     foragers(G) {
-      this.calmK += ((G.active ? 0 : 1) - this.calmK) * Math.min(1, this.dt * 1.6); if (this.calmK < 0.05) return;
-      for (let i = 0; i < 8; i++) { const O = G.openPaths(), P = O[i % O.length], u = ((this.gl.time * 0.055 + i / 8) % 1) * 2, back = u > 1, p = this.at(P, P.len - 26 - (back ? 2 - u : u) * 170 * this.calmK, back ? 4 : -4); this.gl.add(back ? 'forrajera' : 'mini', p.x, this.hy(p.x, p.z), p.z, 0.34, { yaw: p.yaw + (back ? 0 : PI), walk: this.gl.time * 13 + i }); }
+      // Las mismas obreras que cuenta el juego: salen, cargan y dejan su comida al volver
+      const S = EOA.FORAGE; if (G.forage) this.fo = { t: G.forage.t }; else if (this.fo) this.fo.t += this.dt; if (!this.fo) return;
+      this.calmK += ((G.forage ? 1 : 0) - this.calmK) * Math.min(1, this.dt * 1.6); if (this.calmK < 0.05) return;
+      for (let i = 0; i < S.n; i++) { const u = ((this.fo.t - i * S.every) / S.trip) * 2; if (u <= 0 || u >= 2) continue; const O = G.openPaths(), P = O[i % O.length], back = u > 1, p = this.at(P, P.len - 26 - (back ? 2 - u : u) * 150 * this.calmK, back ? 4 : -4); this.gl.add(back ? 'forrajera' : 'mini', p.x, this.hy(p.x, p.z), p.z, 0.4, { yaw: p.yaw + (back ? 0 : PI), walk: this.gl.time * 13 + i }); }
     }
 
     draw(G, ui, view) {

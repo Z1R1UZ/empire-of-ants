@@ -105,7 +105,7 @@
       this.queue = []; this.waveClock = 0; this.active = false;
       this.enemies = []; this.towers = []; this.shots = []; this.swarm = [];
       this.props = this.map.obstacles.map(([type, tx, ty], i) => ({ i, type, def: EOA.PROPS[type], tx, ty, x: center(tx), y: center(ty), ready: true, hit: this.nearest(center(tx), center(ty)) }));
-      this.rocks = []; this.zones = []; this.blasts = [];
+      this.rocks = []; this.zones = []; this.blasts = []; this.forage = { t: 0, got: 0, n: EOA.FORAGE.food(0) };
       this.power = { enjambre: 0, rocio: 0, feromonas: 0 };
       this.rage = 0; this.over = null; this.endless = false;
       this.events = []; this.seen = {}; this.nextId = 1;
@@ -222,22 +222,28 @@
         const bonus = 10 + this.wave * 2; this.food += bonus; this.emit('early', { n: bonus });
         this.finishWave();
       }
-      this.wave++; this.active = true; for (const p of this.props) p.ready = true; this.waveClock = 0;
+      this.forage = null; this.wave++; this.active = true; for (const p of this.props) p.ready = true; this.waveClock = 0;
       this.queue = EOA.makeWave(this.map, this.wave);
       this.gates('abre', this.wave);
       this.emit('wave', { n: this.wave, boss: this.queue.some((q) => EOA.ENEMIES[q.type].boss) });
       return true;
     }
     finishWave() {
-      let n = 20 + this.wave * 3;
+      let n = 17 + this.wave * 3;
       for (const t of this.towers) {
         if (t.s.income) { n += t.s.income; this.emit('gold', { x: t.x, y: t.y - 10, n: t.s.income }); }
         if (t.s.heal && this.lives < this.maxLives) this.lives += t.s.heal;
       }
       this.lives = Math.min(this.lives, this.maxLives);
-      this.food += n; this.active = false;
+      this.food += n; this.active = false; this.forage = { t: 0, got: 0, n: EOA.FORAGE.food(this.wave) };
       this.emit('clear', { n }); this.gates('excava', this.wave + 1);
     }
+    /* Descanso: cada obrera que vuelve cargada deja su comida; si empieza la oleada, las que falten se vuelven sin nada */
+    updateForage(dt) {
+      const F = this.forage, S = EOA.FORAGE; if (F.got >= S.n) return; F.t += dt;
+      while (F.got < S.n && F.t >= S.trip + F.got * S.every) { F.got++; this.food += F.n; this.emit('forraje', { n: F.n }); }
+    }
+    foraging() { return this.forage ? (EOA.FORAGE.n - this.forage.got) * this.forage.n : 0; }
     hpScale() {
       const m = this.map; let k = m.hp * (1 + m.hpGrow * (this.wave - 1));
       if (this.wave > m.waves) k *= Math.pow(1.1, this.wave - m.waves);
@@ -248,7 +254,7 @@
       const e = {
         id: this.nextId++, type, def, pathIndex, path, d: frac * path.len, scale, hp: def.hp * scale, maxHp: def.hp * scale, armor: def.armor || 0,
         off: def.boss ? 0 : (this.rnd() - 0.5) * 9, face: 1, slowT: 0, slowF: 1, stun: 0, poison: null, burn: null, vuln: 1,
-        leapCd: def.leap ? def.leap.cd * (0.5 + this.rnd()) : 0, leap: 0, grabCd: def.grab ? 1.5 : 0, disCd: def.disable ? def.disable.cd * 0.6 : 0, flash: 0, alive: true, t: this.rnd() * 10,
+        leapCd: def.leap ? def.leap.cd * (0.5 + this.rnd()) : 0, leap: 0, grabCd: def.grab ? 1.5 : 0, sprayCd: def.spray ? 2 : 0, wind: 0, disCd: def.disable ? def.disable.cd * 0.6 : 0, flash: 0, alive: true, t: this.rnd() * 10,
       };
       if (def.ball) e.ball = { hp: def.ball.hp * scale, max: def.ball.hp * scale, x: 0, y: 0 };
       if (def.giant) Object.assign(e, { hidden: true, st: 'lejos', k: 1.5, got: 0 });
@@ -286,6 +292,10 @@
       if (q && q.src && q.src.s.spread) for (const o of this.enemies) if (o.alive && !o.safe && Math.hypot(o.x - e.x, o.y - e.y) < q.src.s.spread) {
         if (!o.poison || o.poison.dps < q.dps) o.poison = { dps: q.dps, t: 3, src: q.src };
         this.emit('jump', { x: e.x, y: e.y, tx: o.x, ty: o.y });
+      }
+      if (e.def.burst) {
+        const B = e.def.burst; this.emit('estalla', { x: e.x, y: e.y, r: B.r });
+        for (const o of this.enemies.slice()) if (o !== e && o.alive && !o.hidden && !o.safe && !o.def.fly && Math.hypot(o.x - e.x, o.y - e.y) < B.r) this.hurt(o, B.dmg * e.scale * (o.def.boss ? 0.5 : 1), { pierce: true, src });
       }
       if (e.def.hatch) {
         const b = this.spawn(e.def.hatch, e.pathIndex, 0, e.scale);
@@ -329,6 +339,18 @@
       const g = e.grip; e.grip = null; e.grabCd = e.def.grab.cd; if (g.t.held === e) { g.t.held = null; g.t.off = 0; }
       if (free) e.stun = Math.max(e.stun, 0.6);
       this.emit('libera', { x: e.x, y: e.y, tx: g.t.x, ty: g.t.y, free });
+    }
+    updateSpray(e, dt) { // devuelve true mientras apunta quieto
+      const D = e.def.spray;
+      if (e.wind > 0) {
+        if ((e.wind -= dt) > 0) return true;
+        e.sprayCd = D.cd; const a = e.aim, hit = this.towers.filter((t) => t.off <= 0 && Math.hypot(t.x - a.x, t.y - a.y) < D.spread);
+        for (const t of hit) { t.off = D.t; t.burnt = this.time + D.t; } this.emit('rocia', { x: e.x, y: e.y, tx: a.x, ty: a.y }); return false;
+      }
+      if ((e.sprayCd -= dt) > 0 || e.safe) return false;
+      const near = (t) => Math.hypot(t.x - e.x, t.y - e.y), t = this.towers.filter((t) => t.off <= 0 && near(t) < D.r).sort((a, b) => near(a) - near(b))[0];
+      if (!t) { e.sprayCd = 0.4; return false; }
+      e.wind = D.wind; e.aim = { x: t.x, y: t.y }; this.emit('carga', { x: e.x, y: e.y }); return true;
     }
     updateGrab(e, dt) { // devuelve true mientras está quieta con su presa
       const D = e.def.grab; if (e.shown > 0) e.shown -= dt;
@@ -413,10 +435,11 @@
       }
       if (D.burrow && e.safe) e.hp = Math.min(e.maxHp, e.hp + D.burrow * e.scale * dt);
       if (e.slowT > 0) e.slowT -= dt;
-      if (e.stun > 0) { if (e.grip) this.release(e, true); e.stun -= dt; return; }
+      if (e.stun > 0) { if (e.grip) this.release(e, true); if (e.wind > 0) { e.wind = 0; e.sprayCd = e.def.spray.cd; } e.stun -= dt; return; }
       if (D.giant) { this.updateGiant(e, dt); return; }
       if (D.decoy) { if ((e.life = (e.life === undefined ? D.decoy : e.life) - dt) <= 0) { e.alive = false; this.emit('crumble', { x: e.x, y: e.y }); } return; }
       if (D.grab && this.updateGrab(e, dt)) return;
+      if (D.spray && this.updateSpray(e, dt)) return;
       if (D.disable) {
         e.disCd -= dt;
         if (e.disCd <= 0) {
@@ -548,6 +571,7 @@
         this.waveClock += dt;
         while (this.queue.length && this.queue[0].t <= this.waveClock) { const q = this.queue.shift(); this.spawn(q.type, q.path); }
       }
+      if (this.forage) this.updateForage(dt);
       if (this.luz) this.updateLuz(dt);
       for (const k of this.rocks) this.updateRock(k, dt);
       for (const z of this.zones) this.updateZone(z, dt);

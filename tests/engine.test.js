@@ -56,7 +56,7 @@ test('derrota al agotar la vida', () => {
 });
 test('victoria, modo sin fin e ingresos de la pastora', () => {
   const g = game(); g.place('pastora', 2, 8); g.wave = g.map.waves - 1; g.startWave(); g.queue = []; const f = g.food; run(g, 0.1);
-  assert.equal(g.over, 'win'); assert.equal(g.food, f + 20 + g.wave * 3 + 26); assert.equal(g.canStart(), false);
+  assert.equal(g.over, 'win'); assert.equal(g.food, f + 17 + g.wave * 3 + 26); assert.equal(g.canStart(), false);
   g.goEndless(); assert.ok(g.startWave()); run(g, 5); assert.ok(g.enemies.length);
 });
 test('poderes: recarga y efecto', () => {
@@ -151,6 +151,21 @@ test('pelotero: la bola para los disparos de quien va detrás, no las mordidas',
   shoot(back, { dmg: 1e5 }); assert.equal(e.ball, null); assert.equal(back.hp, back.maxHp); shoot(back, s); assert.ok(back.hp < back.maxHp);
   const d = e.d; run(g, 1); assert.ok(e.d - d > ENEMIES.pelotero.speed * 1.3);
   const f = g.spawn('pelotero', 0, 0.2), t = g.spawn('termita', 0, 0.2 - 30 / P.len); run(g, 4); assert.ok(t.d < f.d && f.d - t.d < 20); g.hitBall(f, Infinity); run(g, 2); assert.ok(t.d > f.d - 12);
+});
+test('descanso: las obreras traen comida una vez y se pierde si empiezas antes', () => {
+  const g = game(0), F = globalThis.EOA.FORAGE, f0 = g.food, all = F.n * F.food(0); assert.equal(g.foraging(), all);
+  run(g, F.trip + 0.1); assert.equal(g.food, f0 + F.food(0)); run(g, 60); assert.equal(g.food, f0 + all); assert.equal(g.foraging(), 0);
+  g.startWave(); assert.equal(g.foraging(), 0); g.queue = []; g.enemies = []; g.update(1 / 60); assert.ok(!g.active); const f = g.food, w = g.foraging(); assert.ok(w > 0);
+  run(g, F.trip + 0.1); g.startWave(); g.queue = [{ t: 1e9 }]; run(g, 20); assert.equal(g.food, f + w / F.n);
+});
+test('bombardero: avisa, escalda a las de al lado y su ácido hiere a los suyos', () => {
+  const g = game(0), S = ENEMIES.bombardero; g.active = true; g.queue = [{ t: 1e9 }]; g.updateTower = (t, dt) => { if (t.off > 0) t.off -= dt; };
+  const e = g.spawn('bombardero', 0, 0.45); let a = null;
+  for (let y = 0; y < 12 && !a; y++) for (let x = 0; x < 19 && !a; x++) if (Math.hypot((x + 0.5) * 24 - e.x, (y + 0.5) * 24 - e.y) < S.spray.r - 8 && g.canPlace(x, y, 'obrera') && g.canPlace(x + 1, y, 'obrera')) { g.place('obrera', x, y); g.place('obrera', x + 1, y); a = g.towers.slice(); }
+  assert.ok(a); e.sprayCd = 0; g.update(1 / 60); const d = e.d; assert.ok(e.wind > 0); run(g, S.spray.wind / 2); assert.equal(e.d, d); assert.ok(a.every((t) => !(t.off > 0)));
+  run(g, S.spray.wind / 2 + 0.05); assert.ok(a.every((t) => t.off > 0)); run(g, S.spray.t); assert.ok(a.every((t) => !(t.off > 0)));
+  e.sprayCd = 0; g.update(1 / 60); assert.ok(e.wind > 0); e.stun = 0.2; g.update(1 / 60); assert.equal(e.wind, 0); // aturdirlo lo interrumpe
+  const o = g.spawn('caracol', 0, e.d / e.path.len), far = g.spawn('caracol', 0, 0.1); g.kill(e, null); assert.ok(o.hp < o.maxHp); assert.equal(far.hp, far.maxHp);
 });
 test('hormiguero: las entradas se abren por oleadas y el enjambre vuelve antes', () => {
   const i = MAPS.findIndex((m) => m.id === 'hormiguero'), m = MAPS[i], g = game(i); assert.equal(g.openPaths().length, 1);

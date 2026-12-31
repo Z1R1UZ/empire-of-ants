@@ -8,9 +8,11 @@ Tower defense 3D low poly para PC, en el navegador. Arma a tus hormigas con espi
 
 - 7 hormigas y 35 armas naturales: cada nivel cambia el arma y la plataforma, y los altos añaden casco y coraza, y al final eliges una de dos armas de élite
 - Dos niveles más tras la élite: reforzada y maestra, con 14 efectos propios (contagio, réplica, tiro perforante…)
-- 18 invasores, con 5 jefes gigantes: sapo, lagartija, pájaro, oso hormiguero y gato atacan desde fuera del mapa y solo se les hiere mientras asoman
+- 19 invasores, con 5 jefes gigantes: sapo, lagartija, pájaro, oso hormiguero y gato atacan desde fuera del mapa y solo se les hiere mientras asoman
 - 7 mapas vistos por ojos humanos, del jardín a la cocina de noche, el tronco podrido y el interior del hormiguero, con senderos curvos, barrancos y un modo sin fin tras ganar cada uno
 - Puentes de cada lugar: ramitas, juncos, pajitas, corteza con hongos, astillas, raíces, paletas de helado y cucharillas
+- En cada descanso, seis obreras traen comida al nido: esperar o adelantarse es decisión tuya
+- El escarabajo bombardero escalda a varias hormigas juntas; si cae entre los suyos, su ácido los hiere
 - El escarabajo pelotero empuja una bola que para los disparos dirigidos a quien va detrás; rómpela, tírale una piedra o usa soldados
 - La mantis religiosa llega camuflada y se lleva a tu mejor hormiga hasta que la hieres
 - En el mapa final, los invasores excavan nuevas entradas hacia la cámara de la reina

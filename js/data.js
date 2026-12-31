@@ -92,6 +92,9 @@
   EOA.MAXLV = 6; EOA.RANK = ['', '', '', '', 'Élite', 'Élite reforzada', 'Maestra'];
   EOA.SELL = 0.7;
 
+  /* Forrajeo del descanso: obreras que salen, segundos entre ellas, duración del viaje y comida por viaje */
+  EOA.FORAGE = { n: 6, every: 1.4, trip: 8, food: (w) => 2 + Math.floor(w / 9) };
+
   /* threat: cuánto presupuesto de oleada consume. dmg: daño al nido. */
   EOA.ENEMIES = {
     termita:     { name: 'Termita', hp: 24, speed: 36, reward: 4, dmg: 1, threat: 1, gap: 0.55, desc: 'Débil, pero nunca viene sola.' },
@@ -110,6 +113,8 @@
     // stealth: distancia a la que la ven y segundos que queda a la vista si la hieren
     // grab: carga con la hormiga de mayor nivel; free: parte de su vida que hay que quitarle para que la suelte
     mantis:      { name: 'Mantis religiosa', hp: 430, speed: 25, reward: 40, dmg: 4, threat: 15, gap: 3.4, stealth: { see: 46, t: 2.2 }, grab: { cd: 4.5, r: 58, t: 4.5, free: 0.16 }, desc: 'Camuflada: solo la ven de cerca. Atrapa a tu mejor hormiga; hiérela para que la suelte.' },
+    // spray: rocía a la hormiga más cercana y a las de su lado (spread) tras cargar (wind); burst: al morir su ácido hiere a otros invasores
+    bombardero:  { name: 'Escarabajo bombardero', hp: 150, speed: 25, reward: 24, dmg: 3, threat: 10, gap: 2.6, armor: 4, spray: { cd: 5, r: 62, wind: 1, t: 2.4, spread: 36 }, burst: { r: 42, dmg: 60 }, desc: 'Escalda a varias hormigas juntas. Derríbalo entre los suyos: su ácido los hiere.' },
     // ball: aguante de la bola, distancia a la que va delante, cuánto cubre hacia atrás y prisa que le entra al perderla
     pelotero:    { name: 'Escarabajo pelotero', hp: 130, speed: 21, reward: 22, dmg: 3, threat: 9, gap: 2.6, armor: 3, ball: { hp: 150, gap: 15, cover: 44, rush: 1.5 }, desc: 'Su bola para los disparos de quien va detrás. Rómpela, tírale una piedra o muérdelo de cerca.' },
     // giant: no caminan; golpean desde fuera del mapa y solo se les hiere mientras asoman.
@@ -201,7 +206,7 @@
         [[-1, 6], [2, 6], [4.2, 7.4], [5, 9.6], [7.8, 10.2], [10.4, 9.2], [11.4, 7.2], [13.2, 6], [15.2, 7.6], [17.4, 6.6], [17.6, 4.6], [17, 3]],
       ], nest: [17, 3],
       grietas: [[[5, 2.4], [3.4, 1.2], [1.4, 0.6], [-2.6, 0.2]], [[10.4, 9.2], [12.2, 10.4], [12.8, 14]], [[17.4, 6.6], [18.8, 8.2], [22, 9]]],
-      intro: { termita: 1, mosca: 2, cucaracha: 3, escarabajo: 5, oruga: 7, avispa: 9, arana: 11 }, bosses: { 8: 'lagartija', 14: 'lagartija', 20: 'gato' },
+      intro: { termita: 1, mosca: 2, cucaracha: 3, escarabajo: 5, oruga: 7, avispa: 9, arana: 11, bombardero: 12 }, bosses: { 8: 'lagartija', 14: 'lagartija', 20: 'gato' },
       luz: { every: 15, warn: 1.2, still: 1.8, run: 1.6, runT: 2.6 },
       obstacles: [['garbanzo', 2, 4], ['galleta', 7, 4], ['sandwich', 7, 8], ['fresa', 13, 4], ['garbanzo', 9, 11], ['fresa', 9, 5]],
     },
@@ -224,7 +229,7 @@
         [[20, 2], [18, 1.8], [15.6, 2.6], [13.2, 1.6], [10.8, 2.2], [10, 3.6], [10, 6]],
       ], nest: [10, 6], abre: [1, 4, 9, 14], reina: 0.5,
       grietas: [[[2.6, 5.8], [1, 6.4], [-2.6, 6.2]], [[17.4, 6.2], [19, 5.6], [22.4, 5.8]]],
-      intro: { termita: 1, escarabajo: 2, mosca: 3, cucaracha: 5, saltamontes: 7, avispa: 9, oruga: 11, arana: 13, caracol: 15, mantis: 17 }, bosses: { 12: 'sapo', 24: 'oso' },
+      intro: { termita: 1, escarabajo: 2, mosca: 3, cucaracha: 5, saltamontes: 7, avispa: 9, oruga: 11, arana: 13, caracol: 15, mantis: 17, bombardero: 19 }, bosses: { 12: 'sapo', 24: 'oso' },
       obstacles: [['hongo', 5, 3], ['piedra', 14, 9], ['resina', 8, 8], ['hongo', 12, 3], ['piedra', 4, 8], ['resina', 15, 4]],
     },
   ];

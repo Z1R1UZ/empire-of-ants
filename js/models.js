@@ -189,6 +189,14 @@
       for (const s of [-1, 1]) b.surf((u, v) => { const a = v * PI * 0.56, x = 0.24 - u * 0.78, w = Math.pow(Math.sin(PI * Math.min(0.97, u * 0.72 + 0.27)), 0.55), rib = 1 + 0.018 * Math.sin(v * 26); return [x, 0.18 + Math.cos(a) * 0.36 * w * rib + e, s * (0.006 + Math.sin(a) * 0.35 * w * rib)]; }, 16, 20, (u, v) => (v < 0.09 ? lo : Math.sin(v * 26) > 0.35 ? '#4e301c' : sh), { gl: 2.2 });
       b.ell(0.33, 0.27, 0, 0.17, 0.2, 0.28, (x, y) => (y > 0.75 ? '#4a2c1a' : '#2c1a10'), { s: 20, gl: 2 }); b.ell(0.5, 0.22, 0, 0.12, 0.1, 0.14, lo, { s: 14, gl: 1.4 }); b.tube([[0.52, 0.28, 0], [0.7, 0.4, 0], [0.76, 0.6, 0], [0.7, 0.74, 0]], [0.06, 0.048, 0.034, 0.006], '#1c100a', { gl: 1.8, s: 9 }); thorn(b, [0.36, 0.45, 0], [0.5, 0.58, 0], 0.045, '#1c100a', '#4a2c1a'); for (const s of [-1, 1]) b.ell(0.53, 0.24, s * 0.12, 0.03, 0.035, 0.025, '#080606', { s: 8, gl: 2.6 }); manyLegs(b, [-0.24, 0.02, 0.28], 0.17, 0.52, '#24150d', 0.032, 0.14);
     },
+    bombardero(b) { // cabeza y patas naranjas, élitros azul verdoso; la punta del abdomen gira para rociar
+      const o = '#c8622a', o2 = '#8a3a18', sh = '#1f4a56', hi = '#3a7a80', lo = '#12262c'; b.ell(-0.18, 0.2, 0, 0.42, 0.13, 0.24, '#3a1f14', { s: 18, gl: 0.9 });
+      for (const s of [-1, 1]) b.surf((u, v) => { const a = v * PI * 0.55, x = 0.16 - u * 0.68, w = Math.pow(Math.sin(PI * Math.min(0.9, u * 0.6 + 0.3)), 0.6), rib = 1 + 0.03 * Math.sin(v * 34); return [x, 0.17 + Math.cos(a) * 0.29 * w * rib, s * (0.006 + Math.sin(a) * 0.28 * w * rib)]; }, 16, 24, (u, v) => (v < 0.07 ? lo : u > 0.94 ? o2 : Math.sin(v * 34) < -0.3 ? lo : Math.sin(v * 34) > 0.5 ? hi : sh), { gl: 2.6 });
+      b.anim(1, [0, 0, 1], [-0.5, 0.22, 0], -0.75, 0, () => { b.tube([[-0.46, 0.22, 0], [-0.62, 0.22, 0], [-0.76, 0.24, 0]], [0.17, 0.12, 0.055], o2, { col2: '#e08a3a', s: 12, gl: 1 }); b.ell(-0.6, 0.23, 0, 0.03, 0.135, 0.135, '#f0c070', { s: 14, gl: 0.8 }); b.ell(-0.79, 0.245, 0, 0.03, 0.04, 0.04, '#1c0c06', { s: 8 }); });
+      b.ell(0.27, 0.27, 0, 0.13, 0.12, 0.14, o, { s: 18, gl: 1.8 }); b.ell(0.45, 0.27, 0, 0.13, 0.1, 0.12, (x) => (x > 0.75 ? o2 : o), { s: 18, gl: 1.8 }); b.ell(0.36, 0.27, 0, 0.05, 0.07, 0.075, o2, { s: 10 });
+      for (const s of [-1, 1]) { b.ell(0.48, 0.31, s * 0.1, 0.04, 0.045, 0.03, '#080606', { s: 10, gl: 3 }); thorn(b, [0.55, 0.23, s * 0.06], [0.68, 0.21, s * 0.015], 0.028, o2, '#2a1008'); b.anim(2, [0, 1, 0], [0.53, 0.32, 0], 0.2, s, () => b.tube([[0.53, 0.32, s * 0.06], [0.7, 0.46, s * 0.2], [0.95, 0.42, s * 0.34]], [0.02, 0.016, 0.008], o, { s: 6 })); }
+      manyLegs(b, [-0.2, 0.06, 0.26], 0.2, 0.5, o, 0.03, 0.16);
+    },
     pelotero(b) { // empuja marcha atrás con las patas traseras: en escena va girado
       const sh = '#26303c', hi = '#3f5a66', lo = '#12161c', br = '#6a4a2a'; b.ell(-0.1, 0.2, 0, 0.4, 0.15, 0.32, lo, { s: 18, gl: 0.9 });
       for (const s of [-1, 1]) b.surf((u, v) => { const a = v * PI * 0.56, x = 0.2 - u * 0.7, w = Math.pow(Math.sin(PI * Math.min(0.97, u * 0.66 + 0.33)), 0.5), rib = 1 + 0.03 * Math.sin(v * 30); return [x, 0.18 + Math.cos(a) * 0.4 * w * rib, s * (0.006 + Math.sin(a) * 0.37 * w * rib)]; }, 16, 22, (u, v) => (v < 0.08 ? lo : Math.sin(v * 30) < -0.35 ? lo : u > 0.85 ? '#4a6a5a' : Math.sin(v * 30) > 0.6 ? hi : sh), { gl: 2.8 });
@@ -537,6 +545,6 @@
     else (EN[name] || NAT[name])(b);
   };
   /* Tamaño y altura de cada enemigo en casillas */
-  EOA.BODY = { termita: [0.80, 0.35], mosca: [0.75, 0.4], saltamontes: [0.75, 0.6], escarabajo: [0.80, 0.65], oruga: [0.75, 0.5], mariposa: [0.80, 0.5], avispa: [0.80, 0.5], caracol: [0.89, 1], arana: [0.80, 0.85], pelotero: [0.82, 0.75], mantis: [0.98, 1.15], cucaracha: [0.82, 0.4], ciempies: [0.92, 0.35], gato: [1, 1], cola: [1.15, 0.4], sapo: [1.34, 1.1], lagartija: [1.29, 0.8], pajaro: [1.29, 1.2], oso: [1.39, 1.7] };
+  EOA.BODY = { termita: [0.80, 0.35], mosca: [0.75, 0.4], saltamontes: [0.75, 0.6], escarabajo: [0.80, 0.65], oruga: [0.75, 0.5], mariposa: [0.80, 0.5], avispa: [0.80, 0.5], caracol: [0.89, 1], arana: [0.80, 0.85], bombardero: [0.86, 0.6], pelotero: [0.82, 0.75], mantis: [0.98, 1.15], cucaracha: [0.82, 0.4], ciempies: [0.92, 0.35], gato: [1, 1], cola: [1.15, 0.4], sapo: [1.34, 1.1], lagartija: [1.29, 0.8], pajaro: [1.29, 1.2], oso: [1.39, 1.7] };
   EOA.ANT = 0.74; EOA.STAND = 0.76;
 })(window);
