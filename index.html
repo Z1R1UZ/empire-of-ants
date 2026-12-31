@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Empire of Ants</title>
+<meta name="description" content="Tower defense 3D low poly para PC: arma a tus hormigas con espinas, ramitas y semillas para defender el nido.">
+<meta name="theme-color" content="#111a20">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app" data-screen="title">
+  <canvas id="board" tabindex="0" aria-label="Campo de batalla"></canvas>
+  <canvas id="over" aria-hidden="true"></canvas>
+  <div id="lens" aria-hidden="true"><canvas></canvas></div>
+
+  <section id="title" class="screen">
+    <h1><img class="logo" src="assets/logo.webp" width="1500" height="536" alt="Empire of Ants"></h1>
+    <div class="col">
+      <button class="btn primary big" data-go="maps">Jugar</button>
+      <button class="btn" data-open="codex">Enciclopedia</button>
+      <button class="btn" data-open="help">Cómo se juega</button>
+      <button class="btn" data-gfx>Gráficos</button>
+    </div>
+  </section>
+
+  <section id="maps" class="screen">
+    <header class="bar"><button class="btn" data-go="title">Volver</button><h2>Elige un territorio</h2></header>
+    <div id="mapList"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <header class="hud">
+      <div class="stats">
+        <span class="stat" title="Vida del nido"><svg viewBox="0 0 24 24" role="img" aria-label="Vida"><path fill="#f0452e" stroke="#3a120a" stroke-width="2" d="M12 21C5 15.500 2 12 2 7.800A5.300 5.300 0 0 1 12 5.500 5.300 5.300 0 0 1 22 7.800C22 12 19 15.500 12 21Z"/><path fill="#ffb09c" d="M6 6.500c1-1.200 2.500-1.300 3.300-.6L6 9.500Z"/></svg><b id="lives"></b></span>
+        <span class="stat food" title="Comida"><svg viewBox="0 0 24 24" role="img" aria-label="Comida"><path fill="#ffb21e" stroke="#5a2f08" stroke-width="2" d="M12 2c4 5.500 7 8.500 7 12.500a7 7 0 0 1-14 0C5 10.500 8 7.500 12 2Z"/><path fill="#fff0b8" d="M8 13.500c0-2 1-3.500 2.200-5 .2 3-.4 5-1 7.500Z"/></svg><b id="food"></b></span>
+      </div>
+      <div class="emblem" id="emblem"><div><small>Oleada</small><b id="wave"></b></div></div>
+      <div class="ctrl"><button class="btn" id="speed" title="Velocidad (F)"></button><button class="btn" id="pause" title="Pausa (P)" aria-label="Pausa"><svg viewBox="0 0 14 16"><path d="M1 1h4v14H1zM9 1h4v14H9z"/></svg></button></div>
+    </header>
+    <div id="toast" role="status"></div>
+    <aside id="info" hidden></aside>
+    <div id="tip" hidden></div>
+    <footer class="dock">
+      <div id="powers"></div>
+      <div id="shop"></div>
+      <button class="btn primary" id="next" title="Espacio"></button>
+    </footer>
+  </section>
+
+  <div id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+</main>
+<noscript>Empire of Ants necesita JavaScript para funcionar.</noscript>
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

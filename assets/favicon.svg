@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><clipPath id="a"><path clip-rule="evenodd" d="M23 17H41L60 59H45L41.500 50H22.500L19 59H4ZM32 28L26.500 41H37.500Z"/></clipPath></defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 17L22 7L12 5M37 17L42 7L52 5" stroke="#24150e" stroke-width="9"/>
+    <path d="M23 17H41L60 59H45L41.500 50H22.500L19 59H4Z" fill="#24150e" stroke="#24150e" stroke-width="7"/>
+    <path d="M27 17L22 7L12 5M37 17L42 7L52 5" stroke="#e2482a" stroke-width="4.200"/>
+  </g>
+  <g clip-path="url(#a)">
+    <path fill="#f58a2c" d="M0 14H64V64H0Z"/>
+    <path fill="#ffb648" d="M23 17H41L32 28Z"/>
+    <path fill="#ffa036" d="M23 17L32 28L14 39Z"/>
+    <path fill="#f79030" d="M41 17L32 28L50 39Z"/>
+    <path fill="#ee6a2a" d="M14 39L32 28L26.500 41L22.500 50Z"/>
+    <path fill="#e2582a" d="M50 39L32 28L37.500 41L41.500 50Z"/>
+    <path fill="#e8522a" d="M14 39L22.500 50L4 59Z"/>
+    <path fill="#c93a22" d="M22.500 50L19 59H4Z"/>
+    <path fill="#d8442a" d="M50 39L41.500 50L60 59Z"/>
+    <path fill="#b93220" d="M41.500 50L45 59H60Z"/>
+    <path fill="#d64a28" d="M26.500 41H37.500L41.500 50H22.500Z"/>
+  </g>
+</svg>

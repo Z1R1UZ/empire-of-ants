@@ -1,0 +1,19 @@
+/* Interfaz sobria: piedra oscura, líneas finas, sin relieve */
+:root { --bark: #16160f; --bark2: #22221a; --bark3: #33332a; --wood: #6d6a55; --ink: #0c0c08; --text: #ece7d8; --dim: #aaa48f; --honey: #d2a85a; --leaf: #a3b574; --red: #cf7260; --font: "Segoe UI", system-ui, sans-serif; }
+.btn, .stats, .card, .power, #info, .sheet, #shop { border: 1px solid #5a5747; border-radius: 5px; box-shadow: none; }
+#info, .stats, #shop, .sheet { background: rgba(20, 20, 14, .9); } #info { box-shadow: none; }
+.btn, .btn:hover:not(:disabled), .btn:active:not(:disabled) { background: rgba(38, 38, 29, .94); box-shadow: none; font-weight: 600; text-shadow: none; } .btn:hover:not(:disabled) { border-color: var(--honey); }
+.btn:disabled { background: rgba(28, 28, 22, .9); box-shadow: none; color: #858070; }
+.btn.primary, .btn.primary:hover:not(:disabled) { background: #b98f45; color: #15120a; border-color: #d9b878; } .btn.primary:disabled { background: #4a4433; color: #a49c86; border-color: #5a5747; }
+.card, .card:hover { background: #2b2b22; } .card:hover { border-color: var(--honey); } .card img { filter: saturate(.66) contrast(1.1) brightness(.95); } .card span { font-weight: 600; }
+.stat { font-size: 18px; } .stat svg { width: 20px; filter: saturate(.6); } h2, h3 { font-weight: 600; letter-spacing: .01em; }
+#lens { filter: none; } #lens canvas { opacity: .92; }
+#iso { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+[data-view="2d"] #board, [data-view="2d"] #over, [data-view="3d"] #iso { visibility: hidden; }
+.cmp { display: grid; gap: 5px; justify-items: center; }
+.seg { display: flex; } .seg .btn { border-radius: 0; margin-left: -1px; } .seg .btn:first-child { border-radius: 5px 0 0 5px; } .seg .btn:last-child { border-radius: 0 5px 5px 0; } .seg .btn.on, .seg .btn.on:hover { background: #b98f45; color: #15120a; }
+#perf { padding: 2px 12px; border-radius: 4px; background: rgba(20, 20, 14, .85); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* El rombo deja libres las esquinas: ahí va la tienda */
+@media (min-width: 721px) { [data-view="2d"] #shop { display: grid; grid-template-columns: repeat(4, auto); } [data-view="2d"] .card { width: 66px; } [data-view="2d"] .card img { width: 52px; height: 50px; } }
+#load { position: absolute; inset: 0; display: grid; place-items: center; background: #14140e; z-index: 9; } #load[hidden] { display: none; } progress { width: 100%; margin-top: 14px; accent-color: #d2a85a; }
+@media (max-width: 720px) { .hud { flex-wrap: wrap; } .cmp { order: 3; width: 100%; } }
