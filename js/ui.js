@@ -76,14 +76,17 @@
       <li>Cada enemigo derrotado da comida. Úsala para más hormigas o para mejorarlas: con cada nivel fabrican un arma mejor.</li>
       <li>En nivel 3 cada hormiga elige una de dos armas de élite. Después puedes reforzarla y llevarla a maestra, que añade un efecto propio.</li>
       <li>Contra voladores: obrera, tejedora, ácida o bala. Contra corazas: ácida o bala.</li>
-      <li>Los cuatro jefes son gigantes: golpean desde fuera del mapa, cada vez más cerca del nido. Un aro rojo avisa dónde; hiérelos mientras asoman y, si les duele bastante, sueltan y retroceden. La lagartija deja su cola como señuelo: destrúyela cuanto antes.</li>
+      <li>Los cinco jefes son gigantes: golpean desde fuera del mapa, cada vez más cerca del nido. Un aro rojo avisa dónde; hiérelos mientras asoman y, si les duele bastante, sueltan y retroceden. La lagartija deja su cola como señuelo: destrúyela cuanto antes.</li>
       <li>Toca piedras, hongos, tallos o migas del mapa cuando haya invasores: ruedan, envenenan, cortan el paso o los distraen. Una vez por oleada.</li>
       <li>Entre oleadas puedes mover gratis cualquier hormiga: selecciónala y pulsa Mover.</li>
+      <li>En la cocina alguien enciende la luz de vez en cuando: los invasores se quedan quietos un momento y luego corren.</li>
+      <li>En el tronco podrido hay túneles: tus hormigas no pueden herir a quien va por dentro. Las piedras y el enjambre sí entran.</li>
+      <li>Dentro del hormiguero se abren entradas nuevas con las oleadas. La que tiembla será la siguiente.</li>
       <li>Si llamas la siguiente oleada antes de acabar la actual, ganas comida extra.</li></ul>
       <h3>Teclado</h3><p>1 a 7: hormigas · Q, W, E: poderes · Espacio: oleada · P: pausa · F: velocidad · U: mejorar · M: mover · S: vender · Esc: cancelar</p><h3>Cámara</h3><p>Acerca con la rueda. Arrastra para moverte.</p>
       <div class="col"><button class="btn primary" data-close>Entendido</button></div>`),
     codex: () => openModal(`<h2>Enciclopedia</h2><h3>Tu colonia</h3><div class="entries">${EOA.TOWER_ORDER.map((k) => entry(k, EOA.TOWERS[k])).join('')}</div>
-      <h3>Entorno</h3><div class="entries">${['piedra', 'hongo', 'flor', 'galleta', 'fresa'].map((k) => `<div class="entry">${img(k === 'flor' ? 'esporas' : k)}<div><b>${EOA.PROPS[k].name}</b>${EOA.PROPS[k].desc}</div></div>`).join('')}</div>
+      <h3>Entorno</h3><div class="entries">${['piedra', 'garbanzo', 'hongo', 'flor', 'galleta', 'fresa', 'resina'].map((k) => `<div class="entry">${img(k === 'flor' ? 'esporas' : k)}<div><b>${EOA.PROPS[k].name}</b>${EOA.PROPS[k].desc}</div></div>`).join('')}</div>
       <h3>Invasores</h3><div class="entries">${Object.keys(EOA.ENEMIES).filter((k) => !EOA.ENEMIES[k].decoy).map((k) => entry(k, EOA.ENEMIES[k])).join('')}</div>
       <div class="col"><button class="btn primary" data-close>Cerrar</button></div>`),
     pause: () => openModal(`<h2>Pausa</h2><div class="col">
@@ -93,7 +96,7 @@
       <button class="btn" data-gfx>${gfxText()}</button>
       <button class="btn" data-act="restart">Reiniciar mapa</button>
       <button class="btn" data-act="quit">Salir al menú</button></div>`, true),
-    win: (n) => openModal(`<h2>¡El nido resiste!</h2>${starRow(n)}<p>${G.kills} invasores derrotados. Vida del nido: ${G.lives} de ${G.maxLives}.</p><div class="col">
+    win: (n) => openModal(`<h2>${G.mapIndex === EOA.MAPS.length - 1 ? '¡La reina está a salvo!' : '¡El nido resiste!'}</h2>${starRow(n)}<p>${G.mapIndex === EOA.MAPS.length - 1 ? 'Has defendido el hormiguero hasta el final. ' : ''}${G.kills} invasores derrotados. Vida del nido: ${G.lives} de ${G.maxLives}.</p><div class="col">
       ${G.mapIndex < EOA.MAPS.length - 1 ? '<button class="btn primary" data-act="nextmap">Siguiente mapa</button>' : ''}
       <button class="btn" data-act="endless">Seguir sin fin</button><button class="btn" data-act="quit">Elegir mapa</button></div>`, true),
     lose: () => openModal(`<h2>El nido ha caído</h2><p>Llegaste a la oleada ${G.wave}. ${G.endless ? `Récord: ${save.best[G.map.id] || G.wave - 1}.` : 'Prueba a combinar seda con daño en área.'}</p><div class="col">
@@ -147,7 +150,7 @@
   let tipSig = '';
   function tipStep() {
     const p = paused || ui.build || ui.move || ui.aim || !modal.hidden ? null : ui.prop, el = $('#tip'), s = p ? [p.i, p.ready, !!G.enemies.length].join() : ''; board.classList.toggle('touchable', !!p && p.ready && !!G.enemies.length);
-    if (s !== tipSig) { tipSig = s; el.hidden = !p; if (p) el.innerHTML = `<b>${p.def.act} ${{ flor: 'los tallos', hoja: 'los tallos', sandwich: 'la miga de pan', galleta: 'la miga de galleta', fresa: 'las grosellas', piedra: 'la piedra', hongo: 'el hongo' }[p.type]}</b>${p.def.desc}<i>${!p.ready ? 'Vuelve en la próxima oleada.' : G.enemies.length ? 'Haz clic. Una vez por oleada.' : 'Úsalo cuando haya invasores.'}</i>`; }
+    if (s !== tipSig) { tipSig = s; el.hidden = !p; if (p) el.innerHTML = `<b>${p.def.act} ${{ flor: 'los tallos', hoja: 'los tallos', sandwich: 'la miga de pan', galleta: 'la miga de galleta', fresa: 'las grosellas', resina: 'la resina', piedra: 'la piedra', garbanzo: 'el garbanzo', hongo: 'el hongo' }[p.type]}</b>${p.def.desc}<i>${!p.ready ? 'Vuelve en la próxima oleada.' : G.enemies.length ? 'Haz clic. Una vez por oleada.' : 'Úsalo cuando haya invasores.'}</i>`; }
     if (p) { const h = p.hit.y > p.y + 6, q = R.screen(p.x / T, h ? 1.5 : 0.5, p.y / T + (h ? 0 : 0.45)); el.classList.toggle('over', h); el.style.left = Math.max(125, Math.min(R.w - 125, q[0])) + 'px'; el.style.top = (h ? Math.max(110, q[1]) : Math.min(R.h - ins.b - 100, q[1])) + 'px'; }
   }
   function usePower(k) {
@@ -313,7 +316,11 @@
         case 'hit': if (e.kind === 'fuego') A.play('boom'); break;
         case 'die': A.play(e.boss ? 'boss' : 'die'); break;
         case 'touch': A.play(e.fx); break; case 'crumble': A.play(e.t); break;
-        case 'wave': ui.move = null; if (G.wave === 1 && G.mapIndex === 0) toast(G.props[0].type, 'Usa el entorno', 'Piedras, hongos y tallos se pueden tocar una vez por oleada.', 5); A.play(e.boss ? 'bossWave' : 'wave'); A.mode('batalla'); break;
+        case 'wave': ui.move = null; if (G.wave === 1 && G.map.abre) toast('huevos', 'Protege a la reina', 'Está en el centro. A su lado, el enjambre se recarga en la mitad de tiempo.', 5); if (G.wave === 1 && G.tunnels.length) toast('ciempies', 'Cuidado con los túneles', 'Dentro no puedes herirlos. Las piedras y el enjambre sí entran.', 5); if (G.wave === 1 && G.mapIndex === 0) toast(G.props[0].type, 'Usa el entorno', 'Piedras, hongos y tallos se pueden tocar una vez por oleada.', 5); A.play(e.boss ? 'bossWave' : 'wave'); A.mode('batalla'); break;
+        case 'excava': A.play('excava'); toast('terron', 'Se oye excavar', 'En la próxima oleada se abrirá otra entrada. Es la que tiembla.', 5); break;
+        case 'abre': A.play('abre'); break;
+        case 'luz': A.play('luz'); if (e.on && !G.sawLight) { G.sawLight = true; toast('azucar', '¡Han encendido la luz!', 'Los invasores se quedan quietos y luego echan a correr. Aprovecha esos segundos.', 5); } break;
+        case 'parpadeo': A.play('parpadeo'); break;
         case 'clear': A.play('clear'); A.mode('calma'); if (G.endless) { save.best[G.map.id] = Math.max(save.best[G.map.id] || 0, G.wave); store(); } break;
         case 'new': if (e.type !== 'termita') toast(e.type, EOA.ENEMIES[e.type].name, EOA.ENEMIES[e.type].desc); break;
         case 'win': save.stars[G.map.id] = Math.max(save.stars[G.map.id] || 0, e.stars); store(); A.play('win'); clear(); dialogs.win(e.stars); break;

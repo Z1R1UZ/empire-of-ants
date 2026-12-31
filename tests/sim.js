@@ -14,7 +14,7 @@ const PLANS = {
 PLANS.maestro = PLANS.experto; // mismas hormigas, pero concentra la comida en subir pocas hasta maestra
 function cover(g, x, y, r, air) {
   let n = 0;
-  for (const p of air ? g.paths.concat(g.air) : g.paths) for (let d = 0; d < p.len; d += 8) { const q = posAt(p, d); if (Math.hypot(q.x - x, q.y - y) < r) n++; }
+  for (const p of air ? g.paths.concat(g.air) : g.paths) for (let d = 0; d < p.len; d += 8) { if (g.under(p, d)) continue; const q = posAt(p, d); if (Math.hypot(q.x - x, q.y - y) < r) n++; }
   return n;
 }
 function play(mi, style, seed) {

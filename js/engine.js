@@ -52,6 +52,9 @@
     return g;
   };
 
+  /* Senderos abiertos en una oleada: los demás siguen tapiados */
+  EOA.openAt = (map, w) => map.paths.map((_, i) => i).filter((i) => !map.abre || map.abre[i] <= Math.max(1, w));
+
   /* Oleadas deterministas: misma partida, mismos enemigos. */
   EOA.makeWave = function (map, w) {
     const rnd = EOA.rng(map.seed * 1000 + w * 77);
@@ -74,15 +77,15 @@
     }
     if (boss) budget *= 0.6;
     let k = 0;
-    const paths = map.paths.length;
+    const open = EOA.openAt(map, w), paths = open.length;
     picks.forEach((type, i) => {
       const share = budget / picks.length;
       const n = Math.max(1, Math.min(36, Math.round(share / E[type].threat)));
       const gap = E[type].gap * (1 - Math.min(0.45, w * 0.018));
       const start = i * (2.5 + rnd() * 2.5);
-      for (let j = 0; j < n; j++) out.push({ t: start + j * gap, type, path: k++ % paths });
+      for (let j = 0; j < n; j++) out.push({ t: start + j * gap, type, path: open[k++ % paths] });
     });
-    if (boss) out.push({ t: 5, type: boss, path: Math.floor(rnd() * paths) });
+    if (boss) out.push({ t: 5, type: boss, path: open[Math.floor(rnd() * paths)] });
     return out.sort((a, b) => a.t - b.t);
   };
 
@@ -92,10 +95,11 @@
       this.map = EOA.MAPS[mapIndex];
       this.rnd = opts.rnd || Math.random;
       this.paths = this.map.paths.map(makePath);
+      this.tunnels = (this.map.tuneles || []).map((q) => { const path = this.paths[0], at = ([x, y]) => { let b = 0, m = 1e9; for (let d = 0; d < path.len; d += 2) { const p = posAt(path, d), l = Math.hypot(p.x - center(x), p.y - center(y)); if (l < m) { m = l; b = d; } } return b; }; return { path, a: at(q[0]), b: at(q[1]) }; });
       this.air = this.map.paths.map((p) => makePath([p[0], this.map.nest]));
       this.grid = EOA.buildGrid(this.map);
       this.nest = { x: center(this.map.nest[0]), y: center(this.map.nest[1]) };
-      this.food = this.map.food;
+      this.food = this.map.food; this.luz = this.map.luz ? { on: false, warned: false, k: this.map.luz.every * 0.6 } : null;
       this.lives = this.maxLives = this.map.lives;
       this.wave = 0; this.time = 0; this.kills = 0;
       this.queue = []; this.waveClock = 0; this.active = false;
@@ -106,12 +110,18 @@
       this.rage = 0; this.over = null; this.endless = false;
       this.events = []; this.seen = {}; this.nextId = 1;
     }
+    /* Senderos por los que ya pueden entrar invasores */
+    openPaths() { return EOA.openAt(this.map, this.wave).map((i) => this.paths[i]); }
+    /* Avisa de las entradas que se abren en la oleada w */
+    gates(t, w) { (this.map.abre || []).forEach((n, i) => { if (n === w && w > 1) { const p = posAt(this.paths[i], 40); this.emit(t, { x: p.x, y: p.y, i }); } }); }
     emit(t, data) { this.events.push(Object.assign({ t }, data)); }
 
-    /* Punto del sendero más cercano */
+    /* ¿Está cubierto ese punto del sendero? */
+    under(path, d) { return this.tunnels.some((q) => q.path === path && d > q.a && d < q.b); }
+    /* Punto del sendero al descubierto más cercano */
     nearest(x, y) {
       let b = null, m = 1e9;
-      for (const path of this.paths) for (let d = 24; d < path.len - 40; d += 4) { const p = posAt(path, d), q = Math.hypot(p.x - x, p.y - y); if (q < m) { m = q; b = { path, d, x: p.x, y: p.y }; } }
+      for (const path of this.paths) for (let d = 24; d < path.len - 40; d += 4) { if (this.under(path, d)) continue; const p = posAt(path, d), q = Math.hypot(p.x - x, p.y - y); if (q < m) { m = q; b = { path, d, x: p.x, y: p.y }; } }
       return b;
     }
 
@@ -121,7 +131,8 @@
     /* ¿Llega el arma al sendero desde esa casilla? La pastora no ataca: vale cualquier sitio */
     reaches(type, x, y, range) {
       const d = EOA.TOWERS[type]; if (!d.rate) return true;
-      if (!this.pathDist) this.pathDist = this.grid.map((row, ty) => row.map((_, tx) => { return Math.min(...this.paths.map((p) => near(p, center(tx), center(ty)))); }));
+      const open = this.paths.map((p) => ({ segs: p.segs.filter((q) => !this.under(p, q.s + q.l / 2)) })); // solo cuenta lo que queda al descubierto
+      if (!this.pathDist) this.pathDist = this.grid.map((row, ty) => row.map((_, tx) => { return Math.min(...open.map((p) => near(p, center(tx), center(ty)))); }));
       return this.pathDist[y][x] <= (range || d.range) - 6;
     }
     canPlace(x, y, type, range) { return this.isFree(x, y) && (!type || this.reaches(type, x, y, range)); }
@@ -213,6 +224,7 @@
       }
       this.wave++; this.active = true; for (const p of this.props) p.ready = true; this.waveClock = 0;
       this.queue = EOA.makeWave(this.map, this.wave);
+      this.gates('abre', this.wave);
       this.emit('wave', { n: this.wave, boss: this.queue.some((q) => EOA.ENEMIES[q.type].boss) });
       return true;
     }
@@ -224,7 +236,7 @@
       }
       this.lives = Math.min(this.lives, this.maxLives);
       this.food += n; this.active = false;
-      this.emit('clear', { n });
+      this.emit('clear', { n }); this.gates('excava', this.wave + 1);
     }
     hpScale() {
       const m = this.map; let k = m.hp * (1 + m.hpGrow * (this.wave - 1));
@@ -247,6 +259,7 @@
       e.d += dist;
       const p = posAt(e.path, e.d);
       e.x = p.x - p.dy * e.off; e.y = p.y + p.dx * e.off;
+      e.safe = !e.def.giant && !e.def.decoy && this.under(e.path, e.d);
       if (Math.abs(p.dx) > 0.2) e.face = p.dx > 0 ? 1 : -1;
     }
 
@@ -264,7 +277,7 @@
       this.emit('die', { x: e.x, y: e.y, type: e.type, n: e.def.reward, boss: !!e.def.boss });
       for (const t of this.towers) if (t.s.tithe) this.food += t.s.tithe;
       const q = e.poison;
-      if (q && q.src && q.src.s.spread) for (const o of this.enemies) if (o.alive && Math.hypot(o.x - e.x, o.y - e.y) < q.src.s.spread) {
+      if (q && q.src && q.src.s.spread) for (const o of this.enemies) if (o.alive && !o.safe && Math.hypot(o.x - e.x, o.y - e.y) < q.src.s.spread) {
         if (!o.poison || o.poison.dps < q.dps) o.poison = { dps: q.dps, t: 3, src: q.src };
         this.emit('jump', { x: e.x, y: e.y, tx: o.x, ty: o.y });
       }
@@ -280,7 +293,7 @@
       return { pts: [a, this.nest], len: l, segs: [{ a, l, s: 0, dx: (this.nest.x - e.x) / l, dy: (this.nest.y - e.y) / l }] };
     }
     impact(e, s, src) {
-      if (e.hidden) return; // un gigante escondido no recibe golpes
+      if (e.hidden || (e.safe && !s.deep)) return; // ni el gigante escondido ni quien va por un túnel reciben golpes
       const strong = e.def.boss ? 0.35 : 1;
       if (s.corrode) { e.armor = 0; e.vuln = 1.3; }
       if (s.slow && !e.def.noSlow) {
@@ -298,7 +311,7 @@
     targets(t) {
       const r2 = t.s.range * t.s.range, a = [];
       for (const e of this.enemies) {
-        if (!e.alive || e.hidden || (e.def.fly && !t.s.air) || e.x < 2 || e.x > EOA.W - 2 || e.y < 2 || e.y > EOA.H - 2) continue;
+        if (!e.alive || e.hidden || e.safe || (e.def.fly && !t.s.air) || e.x < 2 || e.x > EOA.W - 2 || e.y < 2 || e.y > EOA.H - 2) continue;
         const q = (e.x - t.x) ** 2 + (e.y - t.y) ** 2;
         if (q <= r2) { e._q = q; a.push(e); }
       }
@@ -359,6 +372,7 @@
         if (!e.alive) return;
         if (q.t <= 0) e[k] = null;
       }
+      if (D.burrow && e.safe) e.hp = Math.min(e.maxHp, e.hp + D.burrow * e.scale * dt);
       if (e.slowT > 0) e.slowT -= dt;
       if (e.stun > 0) { e.stun -= dt; return; }
       if (D.giant) { this.updateGiant(e, dt); return; }
@@ -372,9 +386,12 @@
           for (const t of near) { t.off = D.disable.t; this.emit('disable', { x: e.x, y: e.y, tx: t.x, ty: t.y, web: e.type === 'arana' }); }
         }
       }
-      if (!e.def.boss && !(e.leap > 0) && this.zones.some((z) => (z.fx === 'migas' || (z.fx === 'rama' && !D.fly)) && Math.hypot(e.x - z.x, e.y - z.y) < z.r)) { e.held = 0.15; return; }
+      if (!e.def.boss && !e.safe && !(e.leap > 0) && this.zones.some((z) => (z.fx === 'migas' || (z.fx === 'rama' && !D.fly)) && Math.hypot(e.x - z.x, e.y - z.y) < z.r)) { e.held = 0.15; return; }
       if (e.held > 0) e.held -= dt;
       let v = D.speed * (e.slowT > 0 ? e.slowF : 1);
+      if (this.luz && this.luz.on) { // sorprendidos: quietos un momento y luego a la carrera
+        const M = this.map.luz; if (!D.bold && this.luz.t < M.still) { if (!(e.leap > 0)) { e.held = 0.15; return; } } else v *= M.run;
+      }
       if (D.leap) {
         if (e.leap > 0) { e.leap -= dt; v += D.leap.dist / D.leap.t; }
         else if ((e.leapCd -= dt) <= 0) { e.leap = D.leap.t; e.leapCd = D.leap.cd; }
@@ -386,13 +403,22 @@
       }
     }
 
+    updateLuz(dt) {
+      const L = this.luz, M = this.map.luz;
+      if (L.on) { if ((L.t += dt) >= M.still + M.runT) { L.on = false; L.warned = false; L.k = M.every; this.emit('luz', { on: false }); } return; }
+      if (!this.active) { L.warned = false; L.k = Math.max(L.k, M.warn + 3); return; }
+      L.k -= dt; if (!L.warned && L.k <= M.warn) { L.warned = true; this.emit('parpadeo'); }
+      if (L.k <= 0) { L.on = true; L.t = 0; this.emit('luz', { on: true }); }
+    }
+
     /* Gigantes: se esconden, avisan dónde van a golpear y quedan expuestos un momento. Cada golpe cae más cerca del nido */
     updateGiant(e, dt) {
       const D = e.def, S = D.giant, end = e.path.len - 14, slow = e.slowT > 0 ? e.slowF : 1;
       const fast = e.angry ? D.enrage : 1, away = (back) => { e.hidden = true; e.st = 'lejos'; e.k = S.hide / (e.angry ? D.enrage : 1); e.d = Math.max(0, e.d - back * S.step * e.path.len); };
+      const clear = () => { for (const q of this.tunnels) if (q.path === e.path && e.d > q.a - 14 && e.d < q.b + 14) e.d = q.b + 14; }; // golpea donde no hay techo
       if (e.hidden) {
         if ((e.k -= dt) > 0) return;
-        if (e.st === 'lejos') { e.d = Math.min(end, e.d + S.step * e.path.len); this.move(e, 0); e.st = 'avisa'; e.k = S.warn / fast; this.emit('acecha', { x: e.x, y: e.y, type: e.type, last: e.d >= end }); return; }
+        if (e.st === 'lejos') { e.d = Math.min(end, e.d + S.step * e.path.len); clear(); this.move(e, 0); e.st = 'avisa'; e.k = S.warn / fast; this.emit('acecha', { x: e.x, y: e.y, type: e.type, last: e.d >= end }); return; }
         e.st = 'asoma'; e.hidden = false; e.k = S.show; e.got = 0; this.emit('golpe', { x: e.x, y: e.y, type: e.type });
         const near = (t) => Math.hypot(t.x - e.x, t.y - e.y);
         for (const t of this.towers.filter((t) => t.off <= 0 && near(t) < D.disable.r).sort((a, b) => near(a) - near(b)).slice(0, D.disable.n)) { t.off = D.disable.t; this.emit('disable', { x: e.x, y: e.y, tx: t.x, ty: t.y }); }
@@ -426,13 +452,13 @@
       }
       k.d -= step; const p = posAt(k.path, Math.max(0, k.d)); k.x = p.x; k.y = p.y; k.dx = -p.dx; k.dy = -p.dy;
       for (const e of this.enemies.slice()) if (e.alive && !e.hidden && !e.def.fly && !k.hits.has(e) && Math.hypot(e.x - k.x, e.y - k.y) < EOA.PROPS.piedra.r + (e.def.boss ? 10 : 0)) {
-        k.hits.add(e); this.emit('bite', { x: e.x, y: e.y }); this.impact(e, { dmg: k.dmg, pierce: true, stun: { p: 1, t: 0.8 } });
+        k.hits.add(e); this.emit('bite', { x: e.x, y: e.y }); this.impact(e, { dmg: k.dmg, pierce: true, deep: true, stun: { p: 1, t: 0.8 } });
       }
       if (k.d <= k.end) { k.done = true; this.emit('crumble', { x: k.x, y: k.y }); }
     }
     updateZone(z, dt) {
       z.t -= dt; z.tick -= dt; if (z.tick > 0) return; z.tick = 0.4;
-      for (const e of this.enemies) if (e.alive && !e.hidden && Math.hypot(e.x - z.x, e.y - z.y) < z.r + (e.def.boss ? 8 : 0)) {
+      for (const e of this.enemies) if (e.alive && !e.hidden && !e.safe && Math.hypot(e.x - z.x, e.y - z.y) < z.r + (e.def.boss ? 8 : 0)) {
         if (z.fx === 'esporas' || z.fx === 'nube') { const dps = z.dps || 9 + this.wave * 2.2; if (!e.poison || e.poison.dps <= dps) e.poison = { dps, t: 3, src: z.src || null }; }
         else if (z.fx === 'jugo' && !e.def.fly && !e.def.noSlow) { const f = e.def.boss ? 0.75 : 0.5; if (e.slowT <= 0 || f <= e.slowF) { e.slowF = f; e.slowT = 0.8; } }
         else if (z.fx === 'rama' && e.def.boss && !e.def.fly) { z.t = 0; if (e.def.giant) e.stun = Math.max(e.stun, 1.5); }
@@ -446,8 +472,9 @@
       if (this.over || this.power[name] > 0) return false;
       if (name === 'enjambre') {
         if (!this.enemies.length) return false;
+        const open = this.openPaths();
         for (let i = 0; i < 16; i++) {
-          const path = this.paths[i % this.paths.length];
+          const path = open[i % open.length];
           this.swarm.push({ path, d: path.len - 10 + i * 5, off: (this.rnd() - 0.5) * 16, bites: 3, cd: 0, t: this.rnd() * 9, dmg: 14 + this.wave * 4 });
         }
       } else if (name === 'rocio') {
@@ -456,7 +483,7 @@
         }
         this.emit('drop', { x, y, r: P.r });
       } else this.rage = P.t;
-      this.power[name] = P.cd; this.emit('power', { name });
+      this.power[name] = P.cd * (name === 'enjambre' ? this.map.reina || 1 : 1); // junto a la reina, el enjambre vuelve antes this.emit('power', { name });
       return true;
     }
     updateSwarm(a, dt) {
@@ -478,6 +505,7 @@
         this.waveClock += dt;
         while (this.queue.length && this.queue[0].t <= this.waveClock) { const q = this.queue.shift(); this.spawn(q.type, q.path); }
       }
+      if (this.luz) this.updateLuz(dt);
       for (const k of this.rocks) this.updateRock(k, dt);
       for (const z of this.zones) this.updateZone(z, dt);
       this.rocks = this.rocks.filter((k) => !k.done); this.zones = this.zones.filter((z) => z.t > 0);

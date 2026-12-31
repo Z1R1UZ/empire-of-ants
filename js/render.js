@@ -20,7 +20,7 @@
       this.pa = { a: new Float32Array(11 * 1400), n: 0 }; this.reset(); this.size();
       this.calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
-    reset() { this.giants = new Map(); this.parts = []; this.texts = []; this.dead = []; this.drops = []; this.shake = 0; this.flash = 0; this.dt = 0; this.sig = null; this.calmK = 1; }
+    reset() { this.giants = new Map(); this.lux = 0; this.flick = 0; this.parts = []; this.texts = []; this.dead = []; this.drops = []; this.shake = 0; this.flash = 0; this.dt = 0; this.sig = null; this.calmK = 1; }
     /* auto: baja de nivel solo si el equipo no llega; si no, respeta lo elegido */
     setQuality(level, auto) {
       this.level = level; this.prof = QUALITY[level]; this.auto = auto; this.q = this.prof.res; this.avg = 16; this.seen = 0; this.gl.quality(this.prof); this.sig = null; if (this.world) { this.world.dens = this.prof.dens; this.world.sync([], null); } this.size();
@@ -83,7 +83,7 @@
           const p = this.world.props.find((q) => Math.abs(q.x - x) < 0.1 && Math.abs(q.z - z) < 0.1), hx = e.hx / U, hz = e.hy / U, r = e.r / U; if (p) p.shake = 0.6; this.smoke(x, H, z, 8, '#d8c49a', 0.3, 1.2);
           if (e.fx === 'rama') { this.burst(x, H + 0.9, z, 18, 2, ['#6a9a3a', '#c8862e', '#8a5a30']); this.smoke(hx, 0.1, hz, 10, '#c9a274', 0.35, 1.4); this.shake = 0.15; }
           if (e.fx === 'migas') this.burst(hx, 1.2, hz, 26, 2, ['#f0c878', '#d89a4a', '#fff0c8']);
-          if (e.fx === 'jugo') { this.burst(x, H + 0.4, z, 24, 3.4, ['#e8303a', '#ff6a6a', '#b81824']); this.burst(hx, 0.3, hz, 20, 2.6, ['#e8303a', '#ff6a6a']); this.ringFx(hx, 0.12, hz, r, '#ff5a5a', 0.5); }
+          if (e.fx === 'jugo') { const c = this.world.th.wood ? ['#ffb030', '#ffd070', '#c87010'] : ['#e8303a', '#ff6a6a', '#b81824']; this.burst(x, H + 0.4, z, 24, 3.4, c); this.burst(hx, 0.3, hz, 20, 2.6, c); this.ringFx(hx, 0.12, hz, r, c[1], 0.5); }
           if (e.fx === 'esporas') { this.smoke(x, H + 0.6, z, 14, '#b8e04a', 0.4, 1.4); this.ringFx(hx, 0.12, hz, r, '#b8e04a', 0.6); }
           break;
         }
@@ -94,6 +94,8 @@
         case 'upgrade': if (e.level > 5) { this.ringFx(x, H + 0.1, z, 1.7, '#ffb52e', 0.8); this.burst(x, H + 0.6, z, 34, 4, ['#ffd23f', '#fff0b0', '#ff9a2e'], { add: 0.8 }); this.text(x, 2, z, 'Maestra', '#ffe27a', true); } this.ringFx(x, H + 0.05, z, 0.95, '#ffe27a', 0.5); for (let i = 0; i < 22; i++) { const a = i * 0.8; this.p({ x: x + Math.cos(a) * 0.5, y: H, z: z + Math.sin(a) * 0.5, vy: 1.4 + Math.random() * 1.6, t: 0.6 + Math.random() * 0.4, c: col(i & 1 ? '#ffe27a' : '#ffffff'), s0: 0.13, add: 1 }); } break;
         case 'disable': { const a = [x, 0.7, z], b = [e.tx / U, H + 0.6, e.ty / U]; for (let i = 0; i <= 26; i++) { const p = V.lerp(a, b, i / 26); this.p({ x: p[0], y: p[1], z: p[2], t: 0.3 + i * 0.008, c: col(e.web ? '#ffffff' : '#f0607a'), k: 1, s0: 0.09, s1: 0.05 }); } break; }
         case 'drop': this.drops.push({ x, z, r: e.r / U, t: 0.32 }); break;
+        case 'abre': this.shake = 0.35; this.smoke(x, 0.3, z, 16, '#8a684c', 0.5, 1.8); this.burst(x, 0.4, z, 30, 3.6, ['#6e4e38', '#8a664c', '#4c3426']); break;
+        case 'parpadeo': this.flick = 1.2; break;
         case 'golpe': this.shake = 0.45; this.smoke(x, 0.2, z, 18, '#c9b08a', 0.42, 1.9); this.burst(x, 0.3, z, 22, 3.4, ['#8a6a48', '#c9b08a', '#5e4632']); this.ringFx(x, 0.12, z, 1.7, '#ffe2b0', 0.45); break;
         case 'suelta': this.text(x, 1.5, z, '¡Lo suelta!', '#ffe27a', true); this.burst(x, 0.5, z, 30, 4, ['#ffd23f', '#fff0b0', '#d8788a']); this.shake = 0.3; break;
         case 'enrage': this.smoke(x, 0.5, z, 14, '#d84a3a', 0.4, 1.8); this.text(x, 1.4, z, '¡!', '#ff6a5a', true); break;
@@ -124,8 +126,11 @@
       if (G.rage > 0 && Math.random() < this.dt * 9) this.p({ x: x + (Math.random() - 0.5) * 0.7, y: H + 0.3, z: z + (Math.random() - 0.5) * 0.7, vy: 1.2, t: 0.8, c: col('#ff8ad0'), s0: 0.14, add: 0.8 });
       if (t.type === 'fuego' && Math.random() < this.dt * 5) this.p({ x: x + Math.cos(t.yaw) * 0.5, y: H + 0.85, z: z - Math.sin(t.yaw) * 0.38, vy: 0.9, t: 0.6, c: col('#ff9a3a'), s0: 0.07, add: 1 });
     }
+    /* Quien va por un túnel no se ve: lo delata el serrín que cae del techo */
+    under(e) { e.rx = undefined; e.walk = (e.walk || 0) + this.dt * 7; if (Math.random() < this.dt * 5) this.p({ x: e.x / U + (Math.random() - 0.5) * 0.4, y: EOA.PLATEAU + 0.62, z: e.y / U + (Math.random() - 0.5) * 0.4, vy: 0.7, g: 1.6, t: 0.6, c: col(e.def.burrow ? '#c8e07a' : '#e8c890'), s0: 0.1, s1: 0.05, k: 1, a: 0.9 }); }
     enemy(e) {
       if (e.def.giant) return;
+      if (e.safe) { this.under(e); return; }
       const D = e.def, p = this.at(e.path, e.d, e.off), [s0] = EOA.BODY[e.type], y0 = this.hy(p.x, p.z) + 0.01; let y = D.fly ? 1.35 + Math.sin(e.t * 4) * 0.09 : y0, pitch = 0; if (D.decoy) y += Math.max(0, 1 - e.t * 2.2) ** 2 * 5;
       if (e.leap > 0) { const k = e.leap / D.leap.t; y += Math.sin(k * PI) * (D.boss ? 0.95 : 0.6); pitch = Math.cos(k * PI) * -0.5; }
       e.yaw = e.yaw === undefined ? p.yaw : angLerp(e.yaw, p.yaw, Math.min(1, this.dt * 10)); const k = e.stun > 0 || e.held > 0 ? 0 : e.slowT > 0 ? e.slowF : 1; e.walk = (e.walk || 0) + this.dt * k * (D.boss ? 5 : 7 + D.speed * 0.16) * (e.angry ? 1.8 : 1);
@@ -140,6 +145,8 @@
     giant(G) {
       const gl = this.gl, dt = this.dt || 0, w = this.world;
       for (const e of G.enemies) if (e.def.giant && !this.giants.has(e.id)) this.giants.set(e.id, { e, k: 0, l: 0, at: null });
+      // Los ojos del gato vigilan desde el fondo mientras no ataca
+      for (const [, v] of this.giants) if (v.e.type === 'gato' && v.e.alive) { v.o = (v.o || 0) + ((v.e.st === 'lejos' ? 1 : 0) - (v.o || 0)) * Math.min(1, dt * 4); const b = Math.abs(Math.sin(gl.time * 0.9)) < 0.05 ? 0.08 : 1, ex = 13.4; if (v.o > 0.05) gl.add('ojosG', ex, 1.9, -3.2, 0.9, { yaw: -PI / 2, sy: v.o * b, em: 0.5 }); }
       for (const [id, v] of this.giants) {
         const e = v.e, warn = e.alive && e.st === 'avisa', out = e.alive && !e.hidden, to = out ? 1 : warn ? (e.type === 'lagartija' ? 0.22 : 0.55) : 0, x = e.x / U, z = e.y / U;
         if (warn && v.st !== 'avisa') { v.at = null; } v.st = e.alive ? e.st : 'fin';
@@ -152,6 +159,8 @@
           if (!v.at) { const hx = tx < 10 ? Math.max(2.6, Math.min(6.4, tx)) : Math.max(13.6, Math.min(17.4, tx)); v.at = { x: hx, yaw: Math.atan2(-(tz - 0.1), tx - hx) * 0.6 - (PI / 2) * 0.4 }; }
           const q = v.at, back = (1 - v.k) * 7.5, cx = Math.cos(q.yaw), sz = -Math.sin(q.yaw), mx = q.x - cx * back, mz = 0.1 - sz * back, y = -0.1 + Math.min(0.9, this.hy(mx, mz)) - (1 - v.k) * 1.2; gl.add('sapoG', mx, y + wob, mz, 0.8, { yaw: q.yaw, tint });
           if (v.l > 0.03) { const ex = mx + (tx - mx) * v.l, ez = mz + (tz - mz) * v.l, n = Math.max(6, Math.ceil(Math.hypot(ex - mx, ez - mz) / 0.17)); for (let i = 0; i <= n; i++) { const u = i / n, end = u > 0.93; bead(mx + (ex - mx) * u + Math.sin(u * 9 + t * 7) * 0.05, y + 0.8 + (gy + 0.18 - y - 0.8) * u + Math.sin(u * PI) * 0.55, mz + (ez - mz) * u, end ? 0.85 : 0.46 - u * 0.08, end ? { sy: 0.6 } : {}); } }
+        } else if (e.type === 'gato') {
+          const up = 1 - v.k, tap = out ? Math.max(0, Math.sin(t * 3.4)) * 0.16 : 0; gl.add('gatoG', tx, gy + up * 11 + tap, tz - up * 6, 1, { yaw: -PI / 2 + Math.sin(t * 1.1) * 0.05, tint });
         } else if (e.type === 'pajaro') {
           const up = 1 - v.k, peck = out ? Math.max(0, Math.sin(t * 5)) * 0.12 : 0; gl.add('pajaroG', tx, gy + up * 13 + peck, tz - up * 7, 1, { yaw: -PI / 2 + Math.sin(t * 1.3) * 0.06, pitch: out ? Math.sin(t * 5) * 0.02 : 0, tint });
         } else if (e.type === 'lagartija') {
@@ -168,7 +177,7 @@
         }
         if (!dt) continue;
         // Aviso en el suelo: la sombra del pico crece; un aro marca dónde pegar
-        if (warn) { const g = 1 - e.k / e.def.giant.warn; if (e.type === 'pajaro') this.p({ x: tx, y: gy + 0.06, z: tz, t: 0.001, c: [0.04, 0.03, 0.05], k: 3, s0: 0.6 + g * 1.9, s1: 0.6 + g * 1.9, a: 0.35 + g * 0.35 }); this.p({ x: tx, y: gy + 0.09, z: tz, t: 0.001, c: col('#ff5a3a'), k: 2, s0: 1.5 - g * 0.6, s1: 1.5, a: 0.55 + 0.45 * Math.sin(t * 16), add: 0.5 }); }
+        if (warn) { const g = 1 - e.k / e.def.giant.warn; if (e.type === 'pajaro' || e.type === 'gato') this.p({ x: tx, y: gy + 0.06, z: tz, t: 0.001, c: [0.04, 0.03, 0.05], k: 3, s0: 0.6 + g * 1.9, s1: 0.6 + g * 1.9, a: 0.35 + g * 0.35 }); this.p({ x: tx, y: gy + 0.09, z: tz, t: 0.001, c: col('#ff5a3a'), k: 2, s0: 1.5 - g * 0.6, s1: 1.5, a: 0.55 + 0.45 * Math.sin(t * 16), add: 0.5 }); }
         if (out) { const r = 0.85 + Math.sin(t * 6) * 0.08; this.p({ x: tx, y: gy + 0.09, z: tz, t: 0.001, c: col('#ffd84a'), k: 2, s0: r, s1: r, a: 0.9, add: 0.6 }); if (e.poison && Math.random() < dt * 9) this.p({ x: tx, y: 0.5, z: tz, vy: 0.7, t: 0.6, c: col('#b8f03a'), s0: 0.12, k: 1, a: 0.8 }); if (e.burn && Math.random() < dt * 16) this.p({ x: tx + (Math.random() - 0.5) * 0.4, y: 0.4, z: tz, vy: 1.3, t: 0.45, c: col('#ff8a2a'), s0: 0.24, add: 1 }); if (e.stun > 0 && Math.random() < dt * 10) this.p({ x: tx, y: 0.8, z: tz, vx: Math.random() - 0.5, vy: 0.6, t: 0.5, c: col('#ffe27a'), s0: 0.1, add: 1 }); }
       }
     }
@@ -180,7 +189,7 @@
     }
     foragers(G) {
       this.calmK += ((G.active ? 0 : 1) - this.calmK) * Math.min(1, this.dt * 1.6); if (this.calmK < 0.05) return;
-      for (let i = 0; i < 8; i++) { const P = G.paths[i % G.paths.length], u = ((this.gl.time * 0.055 + i / 8) % 1) * 2, back = u > 1, p = this.at(P, P.len - 26 - (back ? 2 - u : u) * 170 * this.calmK, back ? 4 : -4); this.gl.add(back ? 'forrajera' : 'mini', p.x, this.hy(p.x, p.z), p.z, 0.34, { yaw: p.yaw + (back ? 0 : PI), walk: this.gl.time * 13 + i }); }
+      for (let i = 0; i < 8; i++) { const O = G.openPaths(), P = O[i % O.length], u = ((this.gl.time * 0.055 + i / 8) % 1) * 2, back = u > 1, p = this.at(P, P.len - 26 - (back ? 2 - u : u) * 170 * this.calmK, back ? 4 : -4); this.gl.add(back ? 'forrajera' : 'mini', p.x, this.hy(p.x, p.z), p.z, 0.34, { yaw: p.yaw + (back ? 0 : PI), walk: this.gl.time * 13 + i }); }
     }
 
     draw(G, ui, view) {
@@ -188,17 +197,19 @@
       if (view.title) this.titleCam(gl.time); else this.frameCam(view.ins);
       for (const d of w.decks) {
         if (!d.broken && G.enemies.some((e) => e.def.boss && !e.hidden && Math.hypot(e.x / U - d.x, e.y / U - d.z) < 1.5)) { d.broken = true; this.burst(d.x, EOA.PLATEAU + 0.2, d.z, 26, 3.4, ['#8a5a30', '#c08a4c', '#5e3a20']); this.shake = Math.max(this.shake || 0, 0.2); }
-        if (!d.broken) gl.add('puente', d.x, EOA.PLATEAU, d.z, 1, { yaw: d.yaw });
+        if (!d.broken) gl.add(d.name, d.x, EOA.PLATEAU, d.z, 1, { yaw: d.yaw });
       }
-      gl.add('nido', w.nest[0], EOA.PLATEAU - 0.04, w.nest[1], 0.9, { yaw: w.portrait ? 0 : -PI / 2, tint: this.flash > 0 ? [1, 0.1, 0.05, 0.45] : null });
+      gl.add(w.th.soil ? 'camara' : 'nido', w.nest[0], EOA.PLATEAU - 0.04, w.nest[1], 0.9, { yaw: w.portrait ? 0 : -PI / 2, tint: this.flash > 0 ? [1, 0.1, 0.05, 0.45] : null });
       this.scenery(G, ui);
+      // Entradas todavía tapiadas: tiemblan cuando los invasores excavan al otro lado
+      if (G.map.abre && !view.title) G.map.abre.forEach((n, i) => { if (n <= Math.max(1, G.wave)) return; const p = this.at(G.paths[i], 40, 0), dig = n === G.wave + 1, q = dig ? Math.sin(gl.time * 34) * 0.012 : 0; gl.add('derrumbe', p.x + q, 0, p.z, 1.25, { yaw: p.yaw }); if (dig && Math.random() < (this.dt || 0) * 7) this.p({ x: p.x, y: 0.7, z: p.z + (Math.random() - 0.5), vy: 0.5, g: 1.6, t: 0.7, c: col('#b08a64'), s0: 0.09, s1: 0.04, k: 1, a: 0.9 }); });
       for (const t of G.towers) this.tower(G, t); for (const e of G.enemies) this.enemy(e); this.giant(G); for (const q of G.shots) this.shot(q);
       for (const a of G.swarm) if (a.x !== undefined) { const p = this.at(a.path, Math.max(0, a.d), a.off); gl.add('enjambre', p.x, this.hy(p.x, p.z), p.z, 0.42, { yaw: p.yaw + PI, walk: a.t * 17, atk: a.cd > 0.2 ? 1 : 0 }); }
       this.foragers(G); for (const d of this.drops) gl.add('gota', d.x, d.t * 26, d.z, 1.5, {});
       const rings = [], sel = ui.selected; let hover = null;
       if (sel) rings.push({ x: sel.x / U, z: sel.y / U, r: sel.s.range / U, a: 1, c: sel.s.rate ? [1, 0.95, 0.7] : [0.7, 1, 0.5] });
       if (sel && ui.ring) rings.push({ x: sel.x / U, z: sel.y / U, r: ui.ring / U, a: 1, c: [0.55, 1, 0.4] });
-      if (ui.build && ui.tile) { const [x, y] = ui.tile, d = EOA.TOWERS[ui.build]; if (x >= 0 && y >= 0 && x < 20 && y < 12) { const ok = G.canPlace(x, y, ui.build) && G.food >= d.cost && !G.atMax(ui.build); hover = [x + 0.5, y + 0.5, ok ? 1 : 0, 1]; rings.push({ x: x + 0.5, z: y + 0.5, r: d.range / U, a: 0.9, c: ok ? [0.85, 1, 0.5] : [1, 0.35, 0.25] }); if (ok) { const p = { x: (x + 0.5) * U, y: (y + 0.5) * U }; let b = 1e9, yaw = 0; for (const P of G.paths) for (let s = 0; s < P.len; s += 10) { const q = EOA.posAt(P, s), m = Math.hypot(q.x - p.x, q.y - p.y); if (m < b) { b = m; yaw = Math.atan2(-(q.y - p.y), q.x - p.x); } } this.demo(ui.build, x + 0.5, y + 0.5, yaw, Math.sqrt(b * b) / U); } } }
+      if (ui.build && ui.tile) { const [x, y] = ui.tile, d = EOA.TOWERS[ui.build]; if (x >= 0 && y >= 0 && x < 20 && y < 12) { const ok = G.canPlace(x, y, ui.build) && G.food >= d.cost && !G.atMax(ui.build); hover = [x + 0.5, y + 0.5, ok ? 1 : 0, 1]; rings.push({ x: x + 0.5, z: y + 0.5, r: d.range / U, a: 0.9, c: ok ? [0.85, 1, 0.5] : [1, 0.35, 0.25] }); if (ok) { const p = { x: (x + 0.5) * U, y: (y + 0.5) * U }; let b = 1e9, yaw = 0; for (const P of G.paths) for (let s = 0; s < P.len; s += 10) { if (G.under(P, s)) continue; const q = EOA.posAt(P, s), m = Math.hypot(q.x - p.x, q.y - p.y); if (m < b) { b = m; yaw = Math.atan2(-(q.y - p.y), q.x - p.x); } } this.demo(ui.build, x + 0.5, y + 0.5, yaw, Math.sqrt(b * b) / U); } } }
       if (ui.move && ui.tile) {
         const [x, y] = ui.tile, t = ui.move, ok = G.canGo(t, x, y); if (x >= 0 && y >= 0 && x < 20 && y < 12) { hover = [x + 0.5, y + 0.5, ok ? 1 : 0, 1]; rings.push({ x: x + 0.5, z: y + 0.5, r: t.s.range / U, a: 0.9, c: ok ? [0.85, 1, 0.5] : [1, 0.35, 0.25] }); }
         if (ok) { const o = { yaw: t.yaw || 0, tint: [1, 1, 0.8, 0.2] }, l = Math.min(t.level, 4); gl.add(`base:${t.type}:${l}`, x + 0.5, EOA.PLATEAU - 0.02, y + 0.5, EOA.STAND, { yaw: 0.35, tint: o.tint }); gl.add(modelOf(t), x + 0.5, EOA.PLATEAU + EOA.BASE_Y[l] * EOA.STAND, y + 0.5, EOA.ANT, o); if (t.level > 4) gl.add(`rango:${t.type}:${t.level}`, x + 0.5, EOA.PLATEAU - 0.02, y + 0.5, EOA.STAND, { yaw: 0.35, tint: o.tint }); }
@@ -208,28 +219,34 @@
       this.ambient(); this.pack();
       // Respiración y sombra de quien mira; al acercarse, el foco se estrecha
       const f = this.dist, br = this.calm ? 0 : Math.sin(gl.time * 0.8) * 0.12 + Math.sin(gl.time * 0.23) * 0.35, observer = view.title ? null : w.portrait ? [21.6, 9.6 + br, 24.6, 11 + br] : [5.9 + br, 13.2, 5 + br, 17];
-      gl.render({ env: w.env, observer, focus: view.title ? [f, 0.24, 1] : [f, 0.16 + (1 - this.cam.zoom) * 0.42, 1], blur: view.title ? 0.016 : 0.013, statics: w.statics, lights: w.lights, fogR: view.title ? [f * 1.1, f * 2.3] : [f * 1.2, f * 2.3], parts: this.pa, terrain: (g, u) => w.draw(g, u, { grid: !!kind, rings: rings.slice(-2), hover }) });
+      gl.render({ env: this.light(G, w), observer, focus: view.title ? [f, 0.24, 1] : [f, 0.16 + (1 - this.cam.zoom) * 0.42, 1], blur: view.title ? 0.016 : 0.013, statics: w.statics, lights: w.lights, fogR: view.title ? [f * 1.1, f * 2.3] : [f * 1.2, f * 2.3], parts: this.pa, terrain: (g, u) => w.draw(g, u, { grid: !!kind, rings: rings.slice(-2), hover }) });
       this.overlay(G, view);
+    }
+    /* Luz de la cocina: parpadea antes de encenderse y se apaga poco a poco */
+    light(G, w) {
+      const E = w.env; if (!E.lit) return E; if (this.flick > 0) this.flick -= this.dt || 0;
+      const on = G.luz && G.luz.on, blink = !on && this.flick > 0 && !this.calm && Math.sin(this.gl.time * 31) * Math.sin(this.gl.time * 13) > 0.45, to = on ? 1 : blink ? 0.3 : 0; this.lux = this.lux || 0; this.lux += (to - this.lux) * Math.min(1, (this.dt || 0) * (to > this.lux ? 22 : 7));
+      const k = this.lux; if (k < 0.004) return E; const o = Object.assign({}, E); for (const q in E.lit) o[q] = E.lit[q].map((v, i) => E[q][i] + (v - E[q][i]) * k); o.dap = E.dap * (1 - k); return o;
     }
     /* Objetos que se tocan y lo que dejan sobre el sendero */
     scenery(G, ui) {
       const gl = this.gl, w = this.world, dt = this.dt || 0;
       G.props.forEach((p, i) => {
-        const v = w.props[i]; if (!v) return; const gone = p.type === 'piedra', to = p.ready ? 1 : gone ? 0 : 0.8; v.k += (to - v.k) * Math.min(1, dt * (gone && !p.ready ? 30 : 6)); if (v.shake > 0) v.shake -= dt; if (v.k < 0.03) return;
+        const v = w.props[i]; if (!v) return; const gone = p.def.fx === 'rueda', to = p.ready ? 1 : gone ? 0 : 0.8; v.k += (to - v.k) * Math.min(1, dt * (gone && !p.ready ? 30 : 6)); if (v.shake > 0) v.shake -= dt; if (v.k < 0.03) return;
         const on = ui.prop === p && p.ready, s = v.k * (on ? 1.08 : 1), wag = v.shake > 0 ? Math.sin(v.shake * 45) * v.shake * 0.45 : 0, tint = on ? [1, 0.9, 0.55, 0.22] : p.ready || gone ? null : [0.16, 0.15, 0.14, 0.45];
         for (const [n, dx, dz, k, yaw] of v.parts) gl.add(n, v.x + dx, v.y, v.z + dz, k * s, { yaw, pitch: wag, tint });
         if (p.ready && G.enemies.length && Math.random() < dt * 2.2) { const a = Math.random() * 6.28; this.p({ x: v.x + Math.cos(a) * 0.45, y: v.y + 0.1, z: v.z + Math.sin(a) * 0.45, vy: 0.8, t: 0.9, c: col('#ffe27a'), s0: 0.09, add: 1 }); }
       });
       for (const k of G.rocks) {
-        const s = 0.8, r = gl.model('piedra').h * s * 0.5, a = -k.ang / 24 / r, x = k.x / U, z = k.y / U, y = this.hy(x, z) + r, f = Math.sin(a) * r;
-        gl.add('piedra', x + (k.dx || 0) * f, y - Math.cos(a) * r, z + (k.dy || 0) * f, s, { yaw: Math.atan2(-(k.dy || 0), k.dx || 1), pitch: a });
+        const rock = w.th.key === 'cocina' ? 'garbanzo' : 'piedra', s = 0.8, r = gl.model(rock).h * s * 0.5, a = -k.ang / 24 / r, x = k.x / U, z = k.y / U, y = this.hy(x, z) + r, f = Math.sin(a) * r;
+        gl.add(rock, x + (k.dx || 0) * f, y - Math.cos(a) * r, z + (k.dy || 0) * f, s, { yaw: Math.atan2(-(k.dy || 0), k.dx || 1), pitch: a });
         if (Math.random() < dt * 24) this.smoke(x, y - r, z, 1, '#c9b08a', 0.26, 0.5);
       }
       for (const q of G.zones) {
         const x = q.x / U, z = q.y / U, r = q.r / U, inn = Math.min(1, (q.T - q.t) * 5), s = Math.min(1, q.t * 2.5) * (0.4 + 0.6 * inn), n = q.near || (q.near = G.nearest(q.x, q.y)), h = EOA.posAt(n.path, n.d), yaw = Math.atan2(-h.dy, h.dx);
         if (q.fx === 'rama') for (const [o, t] of [[-0.2, 0.3], [0.02, -0.12], [0.22, 0.16]]) gl.add('rama', x + h.dx * o, 0.08 + (1 - inn) * 2.4, z + h.dy * o, 1.4 * s, { yaw: yaw + PI / 2 + t });
         else if (q.fx === 'migas') for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt(i / 12) * Math.min(r, 0.55), l = (i % 3 - 1) * r * 0.5; gl.add('guija', x + Math.cos(a) * d + h.dx * l, 0.03 + (1 - inn) * 1.6, z + Math.sin(a) * d + h.dy * l, s * (1.2 + (i % 4) * 0.35), { yaw: i, tint: [0.85, 0.5, 0.16, 0.85] }); }
-        else if (q.fx === 'jugo') for (const o of [-0.75, -0.25, 0.25, 0.75]) { const p = EOA.posAt(n.path, n.d + o * q.r * 1.3); gl.add('piedra', p.x / U, 0.015, p.y / U, s * (1.05 - Math.abs(o) * 0.35), { yaw: o * 5, sy: 0.07, tint: [0.7, 0.02, 0.05, 0.95] }); }
+        else if (q.fx === 'jugo') for (const o of [-0.75, -0.25, 0.25, 0.75]) { const p = EOA.posAt(n.path, n.d + o * q.r * 1.3); gl.add('piedra', p.x / U, 0.015, p.y / U, s * (1.05 - Math.abs(o) * 0.35), { yaw: o * 5, sy: 0.07, tint: w.th.wood ? [0.85, 0.36, 0.03, 0.95] : [0.7, 0.02, 0.05, 0.95] }); }
         else if ((q.fx === 'esporas' || q.fx === 'nube') && Math.random() < dt * (q.fx === 'nube' ? 14 : 26)) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * r; this.p({ x: x + Math.cos(a) * d, y: 0.15 + Math.random() * 0.9, z: z + Math.sin(a) * d, vy: 0.25, t: 1.1, c: col(Math.random() < 0.5 ? '#b8e04a' : '#8ac03a'), k: 3, s0: 0.2, s1: 0.42, a: 0.5 }); }
       }
     }
@@ -244,7 +261,7 @@
     }
     ambient() {
       if (!this.dt || this.calm) return; const w = this.world, n = w.th.night;
-      if (Math.random() < this.dt * (n ? 9 : 4)) this.p({ x: Math.random() * 22 - 1, y: 0.6 + Math.random() * 2, z: Math.random() * 13, vx: 0.15 + Math.random() * 0.2, vy: (Math.random() - 0.4) * 0.2, vz: (Math.random() - 0.5) * 0.3, t: 3 + Math.random() * 2, c: col(n ? '#d8ff7a' : '#fff6d0'), s0: n ? 0.13 : 0.05, s1: n ? 0.09 : 0.05, a: n ? 1 : 0.6, add: n ? 1 : 0.3, fade: 1 });
+      if (Math.random() < this.dt * (n ? 9 : 4)) this.p({ x: Math.random() * 22 - 1, y: 0.6 + Math.random() * 2, z: Math.random() * 13, vx: 0.15 + Math.random() * 0.2, vy: (Math.random() - 0.4) * 0.2, vz: (Math.random() - 0.5) * 0.3, t: 3 + Math.random() * 2, c: col(w.th.soil ? '#ffc98a' : n ? '#d8ff7a' : '#fff6d0'), s0: n && !w.th.soil ? 0.13 : 0.05, s1: n && !w.th.soil ? 0.09 : 0.05, a: n ? 1 : 0.6, add: n ? 1 : 0.3, fade: 1 });
       for (const p of w.paths) if (Math.random() < this.dt * 1.5) this.p({ x: p[0][0], y: 0.15 + Math.random() * 0.6, z: p[0][1] + (Math.random() - 0.5), vx: Math.sign(p[1][0] - p[0][0]) * 0.4, vy: 0.12, t: 1.6, c: col('#a08a70'), k: 3, s0: 0.1, s1: 0.35, a: 0.3 });
     }
     pack() { const a = this.pa.a; let n = 0; for (const p of this.parts) { const k = 1 - p.t / p.m, s = p.s0 + (p.s1 - p.s0) * k, f = p.fade ? Math.min(1, k * 5, (1 - k) * 5) : p.k === 1 && p.g ? 1 : 1 - k * k; a.set([p.x, p.y, p.z, Math.max(0.004, s), p.c[0], p.c[1], p.c[2], p.a * f, p.k, p.add, p.rot], n++ * 11); } this.pa.n = n; }
@@ -257,10 +274,11 @@
         if (e.stun > 0) { o.fillStyle = '#ffe27a'; for (let i = 0; i < 3; i++) { const a = this.gl.time * 6 + i * 2.1; o.beginPath(); o.arc(x + Math.cos(a) * unit * 0.3, y - t - 5 + Math.sin(a) * 4, 2.6, 0, 7); o.fill(); } }
       }
       // Vida y estado de cada gigante, siempre a la vista
+      const box = document.getElementById('info'), side = !box.hidden && box.classList.contains('left'); // la ficha no debe taparla
       G.enemies.filter((e) => e.def.giant).forEach((e, i) => {
-        const x = 14, y = 78 + i * 62, W = 250, out = !e.hidden, msg = out ? '¡Ataca ' + e.def.giant.part + '!' : e.st === 'avisa' ? 'Va a golpear' : 'Acecha fuera del mapa'; o.fillStyle = 'rgba(18,28,34,.88)'; o.beginPath(); o.roundRect(x, y, W, 54, 6); o.fill(); o.strokeStyle = out ? '#ffd84a' : '#6f8a94'; o.lineWidth = out ? 2 : 1; o.stroke();
-        o.textAlign = 'left'; o.font = `700 14px ${EOA.FONT}`; o.fillStyle = '#ffc95c'; o.fillText(e.def.name, x + 12, y + 20); o.textAlign = 'right'; o.font = `600 13px ${EOA.FONT}`; o.fillStyle = out ? '#ffe27a' : e.st === 'avisa' ? '#ff9a86' : '#b4c4ca'; o.fillText(msg, x + W - 12, y + 20);
-        const w = W - 24, r = Math.max(0, e.hp / e.maxHp); o.fillStyle = '#10181c'; o.fillRect(x + 12, y + 31, w, 11); o.fillStyle = out ? '#e0402e' : '#8a4a44'; o.fillRect(x + 12, y + 31, w * r, 11); if (out) { const g = e.def.giant.flinch, q = Math.max(0, r - Math.max(0, g - e.got / e.maxHp)); o.fillStyle = '#fff4c8'; o.fillRect(x + 11 + w * q, y + 29, 2, 15); }
+        const x = side ? this.w - 264 : 14, y = 78 + i * 62, W = 250, out = !e.hidden, msg = out ? '¡Ataca ' + e.def.giant.part + '!' : e.st === 'avisa' ? 'Va a golpear' : 'Acecha fuera del mapa'; o.fillStyle = 'rgba(46,31,21,.95)'; o.beginPath(); o.roundRect(x, y, W, 54, 5); o.fill(); o.strokeStyle = '#21130b'; o.lineWidth = 7; o.stroke(); o.strokeStyle = out ? '#ff9a30' : '#b98a52'; o.lineWidth = 3; o.stroke();
+        o.textAlign = 'left'; o.font = `700 14px ${EOA.FONT}`; o.fillStyle = '#ffb648'; o.fillText(e.def.name, x + 12, y + 20); o.textAlign = 'right'; o.font = `600 13px ${EOA.FONT}`; o.fillStyle = out ? '#ffe27a' : e.st === 'avisa' ? '#ff9a86' : '#d8c4a4'; o.fillText(msg, x + W - 12, y + 20);
+        const w = W - 24, r = Math.max(0, e.hp / e.maxHp); o.fillStyle = '#1a0f08'; o.fillRect(x + 12, y + 31, w, 11); o.fillStyle = out ? '#e0402e' : '#8a4a44'; o.fillRect(x + 12, y + 31, w * r, 11); if (out) { const g = e.def.giant.flinch, q = Math.max(0, r - Math.max(0, g - e.got / e.maxHp)); o.fillStyle = '#fff4c8'; o.fillRect(x + 11 + w * q, y + 29, 2, 15); }
       });
       o.textAlign = 'center'; o.lineJoin = 'round';
       for (const p of this.texts) { const [x, y] = this.screen(p.x, p.y, p.z); o.globalAlpha = Math.min(1, p.t * 2.5); o.font = `600 ${p.big ? 30 : 17}px ${EOA.FONT}`; o.lineWidth = p.big ? 6 : 4; o.strokeStyle = '#2a160c'; o.strokeText(p.s, x, y); o.fillStyle = p.c; o.fillText(p.s, x, y); } o.globalAlpha = 1;
@@ -283,7 +301,7 @@
     lens(cv) {
       const gl = this.gl, w = Math.max(320, Math.round(this.w / 2)) * 2, h = Math.round((w * this.h) / this.w), th = this.world.th, asp = w / h, H2 = 10 * Math.tan(0.25), W2 = H2 * asp, k = Math.min(1, W2 / 3.2);
       for (const b of gl.batches) b.n = 0; gl.camera([0, 0, 10], [0, 0, 0], 0.5, asp);
-      const set = { jardin: ['mata', 'trebol', 'mata', 'flor'], arroyo: ['mata', 'pasto', 'mata', 'trebol'], picnic: ['mata', 'flor', 'mata', 'hoja'], bosque: ['mata', 'pasto', 'mata', 'trebol'] }[th.key], r = EOA.rng(this.map.seed + 9);
+      const set = { jardin: ['mata', 'trebol', 'mata', 'flor'], arroyo: ['mata', 'pasto', 'mata', 'trebol'], picnic: ['mata', 'flor', 'mata', 'hoja'], bosque: ['mata', 'pasto', 'mata', 'trebol'], cocina: ['albahaca', 'albahaca', 'albahaca', 'albahaca'], tronco: ['mata', 'trebol', 'mata', 'hoja'], hormiguero: ['raiz', 'raiz', 'raiz', 'raiz'] }[th.key], r = EOA.rng(this.map.seed + 9);
       const add = (n, x, y, s, roll) => gl.add(n, x, y, r() * 0.6, s * k * (n === 'mata' ? 0.8 : 1.15), { yaw: r() * 6.28, pitch: roll });
       for (const s of [-1, 1]) {
         for (let i = 0; i < 6; i++) add(set[i % 4], s * (W2 + 0.2 - i * 0.3 * k), -H2 - 0.35 - i * 0.06, 1.25 - i * 0.11, s * (0.05 + i * 0.07)); // esquinas inferiores
@@ -293,7 +311,7 @@
       const env = Object.assign({}, th, { sunC: V.mul(th.sunC, 0.42), sky: V.mul(th.sky, 0.6), gnd: V.mul(th.gnd, 0.7) }), c = gl.snapshot(w, h, { env, noShadow: true, clear: [0, 0, 0, 0] }, 0.5); cv.width = c.width; cv.height = c.height; const x = cv.getContext('2d'); if (EOA.BAKE) x.filter = `blur(${Math.max(1.5, 0.0055 * c.height).toFixed(1)}px)`; x.drawImage(c, 0, 0);
     }
     thumb(map) {
-      const w = new EOA.World(this.gl, map, false), gl = this.gl; for (const b of gl.batches) b.n = 0; const f = this.place(900, 520, { l: 0, r: 0, t: 0, b: 0 }, false, w.nest, w.paths); gl.camera(V.add(f.t, V.mul(f.dir, f.d * 0.97)), f.t, f.fov, f.asp); gl.add('nido', w.nest[0], EOA.PLATEAU - 0.04, w.nest[1], 0.9, { yaw: -PI / 2 }); for (const p of w.props) for (const [n, dx, dz, s, yaw] of p.parts) gl.add(n, p.x + dx, p.y, p.z + dz, s, { yaw }); for (const d of w.decks) gl.add('puente', d.x, EOA.PLATEAU, d.z, 1, { yaw: d.yaw });
+      const w = new EOA.World(this.gl, map, false), gl = this.gl; for (const b of gl.batches) b.n = 0; const f = this.place(900, 520, { l: 0, r: 0, t: 0, b: 0 }, false, w.nest, w.paths); gl.camera(V.add(f.t, V.mul(f.dir, f.d * 0.97)), f.t, f.fov, f.asp); gl.add(w.th.soil ? 'camara' : 'nido', w.nest[0], EOA.PLATEAU - 0.04, w.nest[1], 0.9, { yaw: -PI / 2 }); for (const p of w.props) for (const [n, dx, dz, s, yaw] of p.parts) gl.add(n, p.x + dx, p.y, p.z + dz, s, { yaw }); for (const d of w.decks) gl.add(d.name, d.x, EOA.PLATEAU, d.z, 1, { yaw: d.yaw });
       const c = gl.snapshot(900, 520, { env: w.env, statics: w.statics, lights: w.lights, fogR: [f.d * 1.12, f.d * 1.8], terrain: (g, u) => w.draw(g, u) }, 0.6); w.dispose(); return c;
     }
   }

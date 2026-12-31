@@ -98,6 +98,10 @@
     mosca:       { name: 'Mosca', hp: 26, speed: 50, reward: 5, dmg: 1, threat: 1.5, gap: 0.7, fly: true, desc: 'Vuela en línea recta hasta el nido.' },
     saltamontes: { name: 'Saltamontes', hp: 58, speed: 30, reward: 8, dmg: 1, threat: 2.6, gap: 0.9, leap: { cd: 2.6, dist: 44, t: 0.35 }, desc: 'Avanza a grandes saltos.' },
     escarabajo:  { name: 'Escarabajo', hp: 120, speed: 22, reward: 14, dmg: 2, threat: 5, gap: 1.3, armor: 7, desc: 'Coraza dura: usa veneno o aguijones.' },
+    // bold: la luz no lo paraliza
+    cucaracha:   { name: 'Cucaracha', hp: 72, speed: 44, reward: 11, dmg: 2, threat: 4, gap: 0.8, armor: 3, bold: true, desc: 'Muy rápida. La luz no la paraliza: la hace correr aún más.' },
+    // burrow: vida que recupera por segundo dentro de los túneles
+    ciempies:    { name: 'Ciempiés', hp: 150, speed: 34, reward: 15, dmg: 2, threat: 7, gap: 1.6, armor: 2, burrow: 14, desc: 'Se cura dentro de los túneles. Castígalo en cuanto salga.' },
     oruga:       { name: 'Oruga', hp: 170, speed: 19, reward: 12, dmg: 2, threat: 6.5, gap: 1.5, hatch: 'mariposa', desc: 'Al caer se transforma en mariposa.' },
     mariposa:    { name: 'Mariposa', hp: 60, speed: 34, reward: 6, dmg: 1, threat: 3, gap: 0.9, fly: true, desc: 'Sale de la oruga derrotada y vuela.' },
     avispa:      { name: 'Avispa', hp: 95, speed: 42, reward: 13, dmg: 2, threat: 4.8, gap: 1, armor: 2, fly: true, desc: 'Voladora rápida y resistente.' },
@@ -111,6 +115,7 @@
     cola:        { name: 'Cola suelta', hp: 170, speed: 0, reward: 10, dmg: 0, threat: 0, gap: 0, decoy: 8, desc: 'Se retuerce y tus hormigas la atacan antes que a nadie. Destrúyela pronto.' },
     pajaro:      { name: 'Pájaro', hp: 1100, speed: 10, reward: 170, dmg: 12, threat: 65, gap: 6, boss: true, giant: { part: 'su cabeza', hide: 2.4, warn: 1.8, show: 4, step: 0.16, flinch: 0.2 }, disable: { r: 62, t: 3, n: 3 }, desc: 'Jefe gigante. Su sombra avisa dónde picará. Mientras tiene la cabeza abajo, todas tus hormigas lo alcanzan.' },
     oso:         { name: 'Oso hormiguero', hp: 4200, speed: 10, reward: 400, dmg: 20, threat: 160, gap: 9, boss: true, armor: 6, giant: { part: 'su lengua', hide: 3, warn: 1.6, show: 6.5, step: 0.09, flinch: 0.12, creep: 9 }, disable: { r: 105, t: 4, n: 3 }, desc: 'El gran enemigo. Mete el hocico por la entrada y su lengua recorre el sendero hacia el nido.' },
+    gato:        { name: 'Gato', hp: 2600, speed: 10, reward: 400, dmg: 20, threat: 120, gap: 9, boss: true, armor: 3, giant: { part: 'su zarpa', hide: 2.4, warn: 1.4, show: 3.8, step: 0.13, flinch: 0.16 }, disable: { r: 80, t: 3.5, n: 3 }, desc: 'Jefe gigante. Sus ojos brillan en la oscuridad y su zarpa cae sobre el sendero. Hiérela antes de que la levante.' },
   };
 
   EOA.POWERS = {
@@ -124,8 +129,10 @@
   const arbol = { name: 'Tallos', act: 'Sacudir', fx: 'rama', r: 13, t: 5, desc: 'Cae un tallo que corta el paso por tierra. A los gigantes los sujeta un momento.' };
   EOA.PROPS = {
     piedra: { name: 'Piedra', act: 'Empujar', fx: 'rueda', r: 15, dist: 130, desc: 'Rueda sendero arriba y aplasta lo que encuentra.' },
+    garbanzo: { name: 'Garbanzo', act: 'Empujar', fx: 'rueda', r: 15, dist: 130, desc: 'Rueda sendero arriba y aplasta lo que encuentra.' },
     hongo: { name: 'Hongo', act: 'Golpear', fx: 'esporas', r: 42, t: 5, desc: 'Suelta esporas que envenenan por tierra y aire.' },
     flor: arbol, hoja: arbol, galleta: migas, sandwich: migas,
+    resina: { name: 'Resina', act: 'Romper', fx: 'jugo', r: 40, t: 7, desc: 'Se derrama y frena a quien la pisa.' },
     fresa: { name: 'Grosellas', act: 'Aplastar', fx: 'jugo', r: 40, t: 7, desc: 'Su jugo pegajoso frena a quien lo pisa.' },
   };
 
@@ -137,7 +144,10 @@
   };
 
   /* Los puntos de paths, grietas y river van en casillas y se unen con curvas. grietas: cañones que separan islas.
-     intro: oleada en la que aparece cada enemigo. */
+     intro: oleada en la que aparece cada enemigo.
+     luz: alguien enciende la luz durante la oleada. every: segundos a oscuras; warn: aviso; still: invasores quietos; run: después corren a esta velocidad durante runT
+     tuneles: [desde, hasta], dos puntos del sendero. Dentro, los invasores están a salvo de disparos, mordiscos y rocío
+     abre: oleada en la que se abre cada sendero. reina: fracción del tiempo de recarga del enjambre */
   EOA.MAPS = [
     {
       id: 'jardin', name: 'El jardín', desc: 'Un solo sendero. Ideal para empezar.', theme: 'jardin', seed: 11,
@@ -177,6 +187,40 @@
       grietas: [[[5.6, 2], [8, 1.4], [8.6, -2.4]], [[6, 8.8], [7.8, 10.6], [7.6, 14]], [[16.6, 2.4], [18, 0.8], [18.4, -2.4]], [[1.8, 7], [0, 7.4], [-2.6, 7]]],
       intro: { termita: 1, mosca: 1, saltamontes: 2, escarabajo: 3, avispa: 5, oruga: 6, caracol: 8, arana: 11 }, bosses: { 10: 'sapo', 14: 'lagartija', 18: 'pajaro', 22: 'oso' },
       obstacles: [['hongo', 0, 6], ['hongo', 16, 5], ['piedra', 11, 3], ['hoja', 4, 6], ['hongo', 9, 9], ['piedra', 9, 3]],
+    },
+    {
+      id: 'cocina', name: 'Cocina de noche', desc: 'El sendero se divide, y a veces alguien enciende la luz.', theme: 'cocina', seed: 67,
+      waves: 20, food: 450, lives: 20, budget: 7.5, growth: 1.14, hp: 0.95, hpGrow: 0.04, bossHp: 0.6,
+      paths: [
+        [[-1, 6], [2, 6], [4.2, 4.6], [5, 2.4], [7.8, 1.6], [10.4, 2.8], [11.4, 4.8], [13.2, 6], [15.2, 7.6], [17.4, 6.6], [17.6, 4.6], [17, 3]],
+        [[-1, 6], [2, 6], [4.2, 7.4], [5, 9.6], [7.8, 10.2], [10.4, 9.2], [11.4, 7.2], [13.2, 6], [15.2, 7.6], [17.4, 6.6], [17.6, 4.6], [17, 3]],
+      ], nest: [17, 3],
+      grietas: [[[5, 2.4], [3.4, 1.2], [1.4, 0.6], [-2.6, 0.2]], [[10.4, 9.2], [12.2, 10.4], [12.8, 14]], [[17.4, 6.6], [18.8, 8.2], [22, 9]]],
+      intro: { termita: 1, mosca: 2, cucaracha: 3, escarabajo: 5, oruga: 7, avispa: 9, arana: 11 }, bosses: { 8: 'lagartija', 14: 'lagartija', 20: 'gato' },
+      luz: { every: 15, warn: 1.2, still: 1.8, run: 1.6, runT: 2.6 },
+      obstacles: [['garbanzo', 2, 4], ['galleta', 7, 4], ['sandwich', 7, 8], ['fresa', 13, 4], ['garbanzo', 9, 11], ['fresa', 9, 5]],
+    },
+    {
+      id: 'tronco', name: 'Tronco podrido', desc: 'Los túneles protegen a los invasores.', theme: 'tronco', seed: 83,
+      waves: 20, food: 480, lives: 20, budget: 7.5, growth: 1.13, hp: 0.9, hpGrow: 0.04, bossHp: 0.48,
+      paths: [[[-1, 9.4], [2, 9.4], [4, 8], [4.2, 5], [4.6, 2.6], [6.8, 1.6], [9, 2.8], [9.4, 5.6], [9.6, 8.4], [11.6, 9.8], [13.8, 8.6], [14.2, 5.6], [14.6, 2.8], [16.8, 2.2], [18, 4.4], [18, 8]]], nest: [18, 8],
+      tuneles: [[[4.1, 6.9], [4.3, 3.9]], [[9.2, 4], [9.5, 7.4]], [[14, 7.4], [14.4, 3.8]]],
+      grietas: [[[4.6, 2.6], [2.8, 1.6], [0.4, 1.8], [-2.6, 1]], [[11.6, 9.8], [12, 11.2], [11.6, 14]]],
+      intro: { termita: 1, mosca: 2, escarabajo: 4, ciempies: 5, oruga: 7, avispa: 9, arana: 11 }, bosses: { 8: 'sapo', 14: 'lagartija', 20: 'pajaro' },
+      obstacles: [['resina', 2, 7], ['hongo', 7, 4], ['piedra', 11, 7], ['resina', 9, 10], ['hoja', 6, 10], ['piedra', 16, 5]],
+    },
+    {
+      id: 'hormiguero', name: 'Dentro del hormiguero', desc: 'Los invasores excavan nuevas entradas hacia la reina.', theme: 'hormiguero', seed: 97,
+      waves: 24, food: 560, lives: 20, budget: 7.4, growth: 1.12, hp: 0.86, hpGrow: 0.04, bossHp: 0.45,
+      paths: [
+        [[-1, 2], [2, 1.6], [5, 1.4], [7, 2.6], [6.2, 4.3], [4, 4.6], [2.6, 5.8], [4, 7], [7, 6.4], [10, 6]],
+        [[20, 10], [18, 10.4], [15, 10.6], [13, 9.4], [13.8, 7.7], [16, 7.4], [17.4, 6.2], [16, 5], [13, 5.6], [10, 6]],
+        [[-1, 10], [2, 10.2], [4.4, 9.4], [6.8, 10.4], [9.2, 9.8], [10, 8.4], [10, 6]],
+        [[20, 2], [18, 1.8], [15.6, 2.6], [13.2, 1.6], [10.8, 2.2], [10, 3.6], [10, 6]],
+      ], nest: [10, 6], abre: [1, 4, 9, 14], reina: 0.5,
+      grietas: [[[2.6, 5.8], [1, 6.4], [-2.6, 6.2]], [[17.4, 6.2], [19, 5.6], [22.4, 5.8]]],
+      intro: { termita: 1, escarabajo: 2, mosca: 3, cucaracha: 5, saltamontes: 7, avispa: 9, oruga: 11, arana: 13, caracol: 15 }, bosses: { 12: 'sapo', 24: 'oso' },
+      obstacles: [['hongo', 5, 3], ['piedra', 14, 9], ['resina', 8, 8], ['hongo', 12, 3], ['piedra', 4, 8], ['resina', 15, 4]],
     },
   ];
   for (const m of EOA.MAPS) { m.paths = m.paths.map((p) => EOA.smooth(p)); m.grietas = m.grietas.map((p) => EOA.smooth(p)); if (m.river) m.river.pts = EOA.smooth(m.river.pts); }

@@ -8,8 +8,12 @@ Tower defense 3D low poly para PC, en el navegador. Arma a tus hormigas con espi
 
 - 7 hormigas y 35 armas naturales: cada nivel cambia el arma y la plataforma, y los altos añaden casco y coraza, y al final eliges una de dos armas de élite
 - Dos niveles más tras la élite: reforzada y maestra, con 14 efectos propios (contagio, réplica, tiro perforante…)
-- 13 invasores, con 4 jefes gigantes: sapo, lagartija, pájaro y oso hormiguero atacan desde fuera del mapa y solo se les hiere mientras asoman
-- 4 mapas en un jardín visto por ojos humanos, con senderos curvos, barrancos y un modo sin fin tras ganar cada uno
+- 16 invasores, con 5 jefes gigantes: sapo, lagartija, pájaro, oso hormiguero y gato atacan desde fuera del mapa y solo se les hiere mientras asoman
+- 7 mapas vistos por ojos humanos, del jardín a la cocina de noche, el tronco podrido y el interior del hormiguero, con senderos curvos, barrancos y un modo sin fin tras ganar cada uno
+- Puentes de cada lugar: ramitas, juncos, pajitas, corteza con hongos, astillas, raíces, paletas de helado y cucharillas
+- En el mapa final, los invasores excavan nuevas entradas hacia la cámara de la reina
+- En el tronco podrido, los túneles protegen a los invasores; solo entran las piedras y el enjambre
+- En la cocina alguien enciende la luz: los invasores se quedan quietos y luego echan a correr
 - Entorno que se toca: piedras que ruedan, hongos que envenenan, ramas que cortan el paso, migas que distraen y jugo que frena, una vez por oleada
 - Hormigas que se mudan gratis entre oleadas
 - 3 poderes: enjambre, rocío y feromonas
@@ -71,7 +75,7 @@ En `js/data.js`, `giant` marca a un jefe que no camina: `hide`, `warn` y `show` 
 
 ## Cambiar un mapa
 
-En `js/data.js`, `paths` son los senderos, `grietas` los barrancos (siguen solos fuera del tablero) y `river` el arroyo. Basta con dar unos puntos en casillas (20 × 12): el juego los une con curvas. No pongas obstáculos encima; las pruebas lo comprueban.
+En `js/data.js`, `paths` son los senderos, `grietas` los barrancos (siguen solos fuera del tablero) `river` el arroyo `luz` los tiempos de la luz de la cocina `tuneles` los tramos cubiertos del sendero y `abre` la oleada en que se abre cada entrada. Basta con dar unos puntos en casillas (20 × 12): el juego los une con curvas. No pongas obstáculos encima; las pruebas lo comprueban.
 
 ## Pruebas
 

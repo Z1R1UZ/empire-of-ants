@@ -104,7 +104,7 @@ test('solo se coloca donde el arma alcanza el sendero', () => {
   for (let i = 0; i < MAPS.length; i++) for (const k in TOWERS) { let n = 0; const q = game(i); for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) if (q.canPlace(x, y, k)) n++; assert.ok(n > 25, MAPS[i].id + ' ' + k + ' ' + n); }
 });
 test('gigantes: solo se hieren al asomar, sueltan si les duele y llegan al nido', () => {
-  for (const k of ['sapo', 'pajaro', 'oso', 'lagartija']) {
+  for (const k of ['sapo', 'pajaro', 'oso', 'lagartija', 'gato']) {
     const S = ENEMIES[k].giant, g = game(); g.active = true; const e = g.spawn(k, 0), until = (f) => { let n = 0; while (!f() && n++ < 3000) g.update(1 / 30); assert.ok(f(), k); };
     assert.ok(e.hidden); g.impact(e, { dmg: 1e6, pierce: true }); assert.equal(e.hp, e.maxHp, k);
     until(() => !e.hidden); const d = e.d; assert.ok(g.enemies.includes(e)); g.impact(e, { dmg: e.maxHp * (S.flinch + 0.02), pierce: true }); assert.ok(e.hp < e.maxHp);
@@ -115,4 +115,26 @@ test('lagartija: a media vida suelta una cola que atrae a las hormigas y caduca'
   const g = game(), t = g.place('obrera', 4, 4), e = g.spawn('lagartija', 0); g.active = true; let n = 0; while (e.hidden && n++ < 900) g.update(1 / 30);
   g.towers = []; g.hurt(e, e.maxHp * 0.55, { pierce: true }); g.update(1 / 30); const q = g.enemies.find((o) => o.type === 'cola'); assert.ok(q && e.hidden && e.angry);
   const f = g.spawn('termita', 0, 0.9); for (const o of [q, f]) { o.x = t.x + 5; o.y = t.y; } assert.equal(g.targets(t)[0], q); run(g, 9); assert.ok(!q.alive); assert.equal(g.enemies.filter((o) => o.type === 'cola').length, 0);
+});
+test('cocina: la luz paraliza, luego hacen carrera, y la cucaracha no se para', () => {
+  const i = MAPS.findIndex((m) => m.id === 'cocina'), g = game(i), M = MAPS[i].luz; g.active = true; g.queue = [{ t: 1e9 }];
+  let n = 0; while (!g.luz.on && n++ < 3000) g.update(1 / 60); assert.ok(g.luz.on); const a = g.spawn('termita', 0, 0.1), c = g.spawn('cucaracha', 0, 0.1), d = a.d, dc = c.d;
+  run(g, M.still * 0.8); assert.equal(a.d, d); assert.ok(c.d > dc + ENEMIES.cucaracha.speed * M.still * 0.8);
+  run(g, M.still * 0.2 + 0.1); const x = a.d; run(g, 1); assert.ok(a.d - x > ENEMIES.termita.speed * 1.4); run(g, M.runT); assert.ok(!g.luz.on);
+});
+test('tronco: dentro del túnel no llegan los disparos, pero sí piedras y enjambre', () => {
+  const i = MAPS.findIndex((m) => m.id === 'tronco'), g = game(i), q = g.tunnels[1], P = q.path; assert.equal(g.tunnels.length, 3);
+  for (const t of g.tunnels) assert.ok(t.b - t.a > 2 * 24 && t.b - t.a < 5 * 24);
+  const e = g.spawn('ciempies', 0, (q.a + q.b) / 2 / P.len), hit = { dmg: 5, pierce: true }; assert.ok(e.safe);
+  g.impact(e, hit); assert.equal(e.hp, e.maxHp); g.impact(e, { ...hit, deep: true }); assert.ok(e.hp < e.maxHp);
+  const hp = e.hp; run(g, 0.3); assert.ok(e.hp > hp); while (e.safe) g.update(1 / 60); const h2 = e.hp; g.impact(e, hit); assert.ok(e.hp < h2);
+  for (const p of g.props) assert.ok(!g.under(p.hit.path, p.hit.d));
+});
+test('hormiguero: las entradas se abren por oleadas y el enjambre vuelve antes', () => {
+  const i = MAPS.findIndex((m) => m.id === 'hormiguero'), m = MAPS[i], g = game(i); assert.equal(g.openPaths().length, 1);
+  for (let w = 1; w <= m.waves; w++) for (const q of makeWave(m, w)) assert.ok(m.abre[q.path] <= w, `oleada ${w}`);
+  assert.equal(new Set(makeWave(m, 20).map((q) => q.path)).size, 4);
+  g.wave = m.abre[1] - 1; g.active = true; g.finishWave(); assert.ok(g.events.some((e) => e.t === 'excava' && e.i === 1));
+  g.startWave(); assert.ok(g.events.some((e) => e.t === 'abre' && e.i === 1)); assert.equal(g.openPaths().length, 2);
+  g.spawn('termita', 0); g.cast('enjambre'); assert.equal(g.power.enjambre, globalThis.EOA.POWERS.enjambre.cd * m.reina); assert.ok(g.swarm.every((a) => g.openPaths().includes(a.path)));
 });
