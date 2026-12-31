@@ -107,6 +107,11 @@
     avispa:      { name: 'Avispa', hp: 95, speed: 42, reward: 13, dmg: 2, threat: 4.8, gap: 1, armor: 2, fly: true, desc: 'Voladora rápida y resistente.' },
     caracol:     { name: 'Caracol', hp: 280, speed: 13, reward: 24, dmg: 3, threat: 9, gap: 2.4, armor: 4, regen: 4, noSlow: true, desc: 'Se regenera y la seda no lo frena.' },
     arana:       { name: 'Araña', hp: 480, speed: 24, reward: 38, dmg: 4, threat: 15, gap: 3, disable: { cd: 5, r: 80, t: 3, n: 1 }, desc: 'Envuelve hormigas en su telaraña.' },
+    // stealth: distancia a la que la ven y segundos que queda a la vista si la hieren
+    // grab: carga con la hormiga de mayor nivel; free: parte de su vida que hay que quitarle para que la suelte
+    mantis:      { name: 'Mantis religiosa', hp: 430, speed: 25, reward: 40, dmg: 4, threat: 15, gap: 3.4, stealth: { see: 46, t: 2.2 }, grab: { cd: 4.5, r: 58, t: 4.5, free: 0.16 }, desc: 'Camuflada: solo la ven de cerca. Atrapa a tu mejor hormiga; hiérela para que la suelte.' },
+    // ball: aguante de la bola, distancia a la que va delante, cuánto cubre hacia atrás y prisa que le entra al perderla
+    pelotero:    { name: 'Escarabajo pelotero', hp: 130, speed: 21, reward: 22, dmg: 3, threat: 9, gap: 2.6, armor: 3, ball: { hp: 150, gap: 15, cover: 44, rush: 1.5 }, desc: 'Su bola para los disparos de quien va detrás. Rómpela, tírale una piedra o muérdelo de cerca.' },
     // giant: no caminan; golpean desde fuera del mapa y solo se les hiere mientras asoman.
     // hide/warn/show: segundos escondido, avisando y expuesto; step: avance por golpe; flinch: daño (parte de su vida) que lo hace soltar; creep: avance mientras asoma
     sapo:        { name: 'Sapo', hp: 750, speed: 11, reward: 120, dmg: 10, threat: 45, gap: 6, boss: true, giant: { part: 'su lengua', hide: 2.6, warn: 1.5, show: 5, step: 0.17, flinch: 0.22 }, disable: { r: 90, t: 4, n: 1 }, desc: 'Jefe gigante. Lanza la lengua desde fuera del mapa: hiérela antes de que la recoja.' },
@@ -163,7 +168,7 @@
       paths: [[[-1, 9], [2, 8.8], [4, 6.6], [4.2, 3.6], [6.6, 2], [10.4, 2.2], [13.4, 3], [13.2, 5.4], [10, 5.8], [7.2, 6.4], [7, 9], [9.6, 10.2], [13.4, 9.8], [15.6, 8], [16, 5.6], [18, 5]]], nest: [18, 5],
       river: { pts: [[8.8, -1], [9, 3], [11, 6.6], [10.8, 12]], w: 17 },
       grietas: [[[4, 6.6], [2, 5], [-0.2, 5], [-2.6, 4.2]], [[15.6, 8], [17.6, 9], [18.4, 11], [18.2, 14]]],
-      intro: { termita: 1, mosca: 2, saltamontes: 3, escarabajo: 5, oruga: 7, avispa: 9, caracol: 11 }, bosses: { 8: 'sapo', 15: 'lagartija' },
+      intro: { termita: 1, mosca: 2, saltamontes: 3, escarabajo: 5, oruga: 7, avispa: 9, caracol: 11, pelotero: 12 }, bosses: { 8: 'sapo', 15: 'lagartija' },
       obstacles: [['hongo', 1, 6], ['piedra', 6, 1], ['hoja', 14, 8], ['flor', 15, 2], ['piedra', 3, 1]],
     },
     {
@@ -174,7 +179,7 @@
         [[20, 1], [16, 0.8], [12, 1], [9.4, 2.4], [8.8, 4.6], [8.8, 6.6], [10, 9], [12.2, 9.2], [13, 6.8], [13, 4.4], [15, 3.4], [16.4, 5.4], [16, 7.8], [18, 9]],
       ], nest: [18, 9],
       grietas: [[[4.2, 4.8], [3.4, 7.4], [1.6, 8.8], [-2.6, 9]], [[4.2, 4.8], [5.4, 2.4], [5, -2.4]], [[10, 9], [8.6, 11], [8.8, 14]]],
-      intro: { termita: 1, mosca: 2, saltamontes: 3, escarabajo: 4, avispa: 6, oruga: 7, caracol: 9, arana: 11 }, bosses: { 9: 'sapo', 14: 'lagartija', 18: 'pajaro' },
+      intro: { termita: 1, mosca: 2, saltamontes: 3, escarabajo: 4, avispa: 6, oruga: 7, caracol: 9, arana: 11, mantis: 16 }, bosses: { 9: 'sapo', 14: 'lagartija', 18: 'pajaro' },
       obstacles: [['sandwich', 4, 8], ['galleta', 6, 9], ['fresa', 11, 6], ['fresa', 7, 3], ['galleta', 18, 5], ['fresa', 2, 0]],
     },
     {
@@ -185,7 +190,7 @@
         [[20, 10], [17, 10.2], [14.4, 9.6], [14.6, 7.6], [17, 7], [18, 4.8], [16.6, 2.4], [13.8, 2.6], [12.8, 5], [10, 6]],
       ], nest: [10, 6],
       grietas: [[[5.6, 2], [8, 1.4], [8.6, -2.4]], [[6, 8.8], [7.8, 10.6], [7.6, 14]], [[16.6, 2.4], [18, 0.8], [18.4, -2.4]], [[1.8, 7], [0, 7.4], [-2.6, 7]]],
-      intro: { termita: 1, mosca: 1, saltamontes: 2, escarabajo: 3, avispa: 5, oruga: 6, caracol: 8, arana: 11 }, bosses: { 10: 'sapo', 14: 'lagartija', 18: 'pajaro', 22: 'oso' },
+      intro: { termita: 1, mosca: 1, saltamontes: 2, escarabajo: 3, avispa: 5, oruga: 6, caracol: 8, arana: 11, mantis: 13 }, bosses: { 10: 'sapo', 14: 'lagartija', 18: 'pajaro', 22: 'oso' },
       obstacles: [['hongo', 0, 6], ['hongo', 16, 5], ['piedra', 11, 3], ['hoja', 4, 6], ['hongo', 9, 9], ['piedra', 9, 3]],
     },
     {
@@ -206,7 +211,7 @@
       paths: [[[-1, 9.4], [2, 9.4], [4, 8], [4.2, 5], [4.6, 2.6], [6.8, 1.6], [9, 2.8], [9.4, 5.6], [9.6, 8.4], [11.6, 9.8], [13.8, 8.6], [14.2, 5.6], [14.6, 2.8], [16.8, 2.2], [18, 4.4], [18, 8]]], nest: [18, 8],
       tuneles: [[[4.1, 6.9], [4.3, 3.9]], [[9.2, 4], [9.5, 7.4]], [[14, 7.4], [14.4, 3.8]]],
       grietas: [[[4.6, 2.6], [2.8, 1.6], [0.4, 1.8], [-2.6, 1]], [[11.6, 9.8], [12, 11.2], [11.6, 14]]],
-      intro: { termita: 1, mosca: 2, escarabajo: 4, ciempies: 5, oruga: 7, avispa: 9, arana: 11 }, bosses: { 8: 'sapo', 14: 'lagartija', 20: 'pajaro' },
+      intro: { termita: 1, mosca: 2, escarabajo: 4, ciempies: 5, oruga: 7, avispa: 9, arana: 11, pelotero: 13 }, bosses: { 8: 'sapo', 14: 'lagartija', 20: 'pajaro' },
       obstacles: [['resina', 2, 7], ['hongo', 7, 4], ['piedra', 11, 7], ['resina', 9, 10], ['hoja', 6, 10], ['piedra', 16, 5]],
     },
     {
@@ -219,7 +224,7 @@
         [[20, 2], [18, 1.8], [15.6, 2.6], [13.2, 1.6], [10.8, 2.2], [10, 3.6], [10, 6]],
       ], nest: [10, 6], abre: [1, 4, 9, 14], reina: 0.5,
       grietas: [[[2.6, 5.8], [1, 6.4], [-2.6, 6.2]], [[17.4, 6.2], [19, 5.6], [22.4, 5.8]]],
-      intro: { termita: 1, escarabajo: 2, mosca: 3, cucaracha: 5, saltamontes: 7, avispa: 9, oruga: 11, arana: 13, caracol: 15 }, bosses: { 12: 'sapo', 24: 'oso' },
+      intro: { termita: 1, escarabajo: 2, mosca: 3, cucaracha: 5, saltamontes: 7, avispa: 9, oruga: 11, arana: 13, caracol: 15, mantis: 17 }, bosses: { 12: 'sapo', 24: 'oso' },
       obstacles: [['hongo', 5, 3], ['piedra', 14, 9], ['resina', 8, 8], ['hongo', 12, 3], ['piedra', 4, 8], ['resina', 15, 4]],
     },
   ];

@@ -325,7 +325,7 @@
         case 'new': if (e.type !== 'termita') toast(e.type, EOA.ENEMIES[e.type].name, EOA.ENEMIES[e.type].desc); break;
         case 'win': save.stars[G.map.id] = Math.max(save.stars[G.map.id] || 0, e.stars); store(); A.play('win'); clear(); dialogs.win(e.stars); break;
         case 'lose': A.play('lose'); A.mode('calma'); clear(); dialogs.lose(); break;
-        case 'build': case 'upgrade': case 'sell': case 'leak': case 'drop': case 'power': case 'disable': case 'acecha': case 'golpe': case 'suelta': case 'bite': A.play(e.t); break;
+        case 'build': case 'upgrade': case 'sell': case 'leak': case 'drop': case 'power': case 'disable': case 'atrapa': case 'libera': case 'bolarota': case 'acecha': case 'golpe': case 'suelta': case 'bite': A.play(e.t); break;
       }
     }
     G.events.length = 0;

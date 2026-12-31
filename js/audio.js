@@ -41,6 +41,8 @@
     excava: () => { for (let i = 0; i < 4; i++) setTimeout(() => { hiss(0.09, 0.5, 420); tone(95 + i * 8, 60, 0.09, 'triangle', 0.35); }, i * 170); }, abre: () => { hiss(0.6, 0.9, 300); tone(90, 38, 0.5, 'triangle', 0.7); },
     parpadeo: () => { hiss(0.05, 0.4, 3200); setTimeout(() => hiss(0.05, 0.4, 3600), 260); }, luz: () => { hiss(0.04, 0.9, 2400); tone(1500, 900, 0.05, 'square', 0.25); },
     acecha: () => { tone(70, 52, 0.9, 'sawtooth', 0.35); hiss(0.7, 0.35, 140); }, golpe: () => { hiss(0.22, 1, 260); tone(120, 40, 0.3, 'triangle', 0.8); }, suelta: () => arp([392, 523, 659], 0.06, 0.5),
+    atrapa: () => { hiss(0.08, 0.9, 2600); tone(720, 160, 0.16, 'square', 0.45); }, libera: () => { tone(260, 620, 0.16, 'triangle', 0.55); },
+    bolarota: () => { hiss(0.22, 0.9, 520); tone(150, 55, 0.2, 'triangle', 0.6); },
     disable: () => tone(500, 120, 0.2, 'triangle', 0.6),
   };
   A.play = function (n) {

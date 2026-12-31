@@ -130,6 +130,28 @@ test('tronco: dentro del túnel no llegan los disparos, pero sí piedras y enjam
   const hp = e.hp; run(g, 0.3); assert.ok(e.hp > hp); while (e.safe) g.update(1 / 60); const h2 = e.hp; g.impact(e, hit); assert.ok(e.hp < h2);
   for (const p of g.props) assert.ok(!g.under(p.hit.path, p.hit.d));
 });
+test('mantis: camuflada de lejos, atrapa a la de mayor nivel y la suelta si la hieren', () => {
+  const g = game(0), P = g.paths[0]; g.food = 1e5; g.active = true; g.queue = [{ t: 1e9 }]; g.updateTower = (t, dt) => { if (t.off > 0) t.off -= dt; };
+  const e = g.spawn('mantis', 0, 0.45), S = ENEMIES.mantis, near = []; e.grabCd = 1e9; e.off = 0;
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) { const d = Math.hypot((x + 0.5) * 24 - e.x, (y + 0.5) * 24 - e.y); if (d < S.grab.r && near.length < 2 && g.canPlace(x, y, 'obrera')) near.push(g.place('obrera', x, y) && g.towers.at(-1)); }
+  assert.equal(near.length, 2); const far = { ...near[0], x: e.x + S.stealth.see + 10, y: e.y, s: { ...near[0].s, range: 200 } };
+  assert.ok(!g.targets(far).includes(e)); far.x = e.x + S.stealth.see - 5; assert.ok(g.targets(far).includes(e));
+  far.x = e.x + S.stealth.see + 10; g.hurt(e, 1); assert.ok(g.targets(far).includes(e));
+  g.upgrade(near[1]); e.grabCd = 0; g.update(1 / 60); assert.equal(e.grip.t, near[1]); const d = e.d; run(g, 1); assert.equal(e.d, d); assert.ok(near[1].off > 0);
+  g.hurt(e, e.maxHp * S.grab.free, { pierce: true }); assert.equal(e.grip, null); assert.equal(near[1].held, null); g.update(1 / 60); assert.ok(near[1].off <= 0);
+  e.stun = 0; e.grabCd = 0; g.update(1 / 60); assert.ok(e.grip); const t = e.grip.t; g.sell(t); g.update(1 / 60); assert.equal(e.grip, null);
+});
+test('pelotero: la bola para los disparos de quien va detrás, no las mordidas', () => {
+  const g = game(0), D = ENEMIES.pelotero.ball; g.active = true; g.queue = [{ t: 1e9 }]; const e = g.spawn('pelotero', 0, 0.4), P = e.path;
+  const back = g.spawn('termita', 0, 0.4 - 20 / P.len), front = g.spawn('termita', 0, 0.4 + 40 / P.len), far = g.spawn('termita', 0, 0.4 - (D.cover + 10) / P.len), fly = g.spawn('mosca', 0, 0.4);
+  assert.equal(g.guard(e), e); assert.equal(g.guard(back), e); for (const q of [front, far, fly]) assert.equal(g.guard(q), null);
+  const src = { x: e.x, y: e.y, kills: 0, s: {} }, s = { dmg: 10, pierce: true }, shoot = (q, s) => g.updateShot({ x: e.x, y: e.y, e: q, speed: 1e6, s, src }, 1);
+  shoot(back, s); assert.equal(back.hp, back.maxHp); assert.equal(e.hp, e.maxHp); assert.equal(e.ball.hp, e.ball.max - 10);
+  g.impact(e, s, src); assert.ok(e.hp < e.maxHp); // mordida
+  shoot(back, { dmg: 1e5 }); assert.equal(e.ball, null); assert.equal(back.hp, back.maxHp); shoot(back, s); assert.ok(back.hp < back.maxHp);
+  const d = e.d; run(g, 1); assert.ok(e.d - d > ENEMIES.pelotero.speed * 1.3);
+  const f = g.spawn('pelotero', 0, 0.2), t = g.spawn('termita', 0, 0.2 - 30 / P.len); run(g, 4); assert.ok(t.d < f.d && f.d - t.d < 20); g.hitBall(f, Infinity); run(g, 2); assert.ok(t.d > f.d - 12);
+});
 test('hormiguero: las entradas se abren por oleadas y el enjambre vuelve antes', () => {
   const i = MAPS.findIndex((m) => m.id === 'hormiguero'), m = MAPS[i], g = game(i); assert.equal(g.openPaths().length, 1);
   for (let w = 1; w <= m.waves; w++) for (const q of makeWave(m, w)) assert.ok(m.abre[q.path] <= w, `oleada ${w}`);

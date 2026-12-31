@@ -39,7 +39,7 @@
     /* side: hacia dónde mira la cámara; delante solo se ponen plantas bajas */
     constructor(gl, map, portrait) {
       this.gl = gl; this.map = map; this.portrait = portrait; const g = gl.g, th = (this.th = THEMES[map.theme]), rnd = EOA.rng(map.seed + 3);
-      this.env = th; const c = (p) => [p[0] + 0.5, p[1] + 0.5];
+      this.env = th; this.floor = V.lerp(L(th.d[0]), L(th.d[1]), 0.45); const c = (p) => [p[0] + 0.5, p[1] + 0.5];
       this.paths = map.paths.map((p) => p.map(c)); const bend = EOA.rng(map.seed + 71); this.gaps = map.grietas.map((p) => meander(p.map(c), bend)); this.river = map.river ? meander(map.river.pts.map(c), bend, true) : null; this.rw = map.river ? map.river.w / 24 : 0; this.nest = c(map.nest);
       const n1 = Array.from({ length: 64 }, rnd), wob = (x, z) => Math.sin(x * 0.7 + n1[0] * 6) * Math.cos(z * 0.6 + n1[1] * 6) * 0.5 + Math.sin(x * 0.31 + z * 0.43 + n1[2] * 6) * 0.5;
       this.pd = (x, z) => { let d = 99; for (const p of this.paths) d = Math.min(d, dist(p, x, z)); return d; };

@@ -97,6 +97,9 @@
         case 'abre': this.shake = 0.35; this.smoke(x, 0.3, z, 16, '#8a684c', 0.5, 1.8); this.burst(x, 0.4, z, 30, 3.6, ['#6e4e38', '#8a664c', '#4c3426']); break;
         case 'parpadeo': this.flick = 1.2; break;
         case 'golpe': this.shake = 0.45; this.smoke(x, 0.2, z, 18, '#c9b08a', 0.42, 1.9); this.burst(x, 0.3, z, 22, 3.4, ['#8a6a48', '#c9b08a', '#5e4632']); this.ringFx(x, 0.12, z, 1.7, '#ffe2b0', 0.45); break;
+        case 'bolarota': this.burst(x, 0.4, z, 30, 3.4, ['#8a6238', '#5a3a20', '#d8b468']); this.smoke(x, 0.3, z, 9, '#8a6a48', 0.32, 1.4); break;
+        case 'atrapa': this.burst(e.tx / U, H + 0.6, e.ty / U, 16, 2.6, ['#d8e88a', '#ffffff']); this.text(x, 1.6, z, '¡La atrapa!', '#ff9a7a', true); this.shake = Math.max(this.shake, 0.18); break;
+        case 'libera': if (e.free) { this.text(x, 1.5, z, '¡Libre!', '#b8f08a', true); this.burst(x, 0.7, z, 18, 3, ['#ffe27a', '#d8e88a']); } break;
         case 'suelta': this.text(x, 1.5, z, '¡Lo suelta!', '#ffe27a', true); this.burst(x, 0.5, z, 30, 4, ['#ffd23f', '#fff0b0', '#d8788a']); this.shake = 0.3; break;
         case 'enrage': this.smoke(x, 0.5, z, 14, '#d84a3a', 0.4, 1.8); this.text(x, 1.4, z, '¡!', '#ff6a5a', true); break;
       }
@@ -118,6 +121,8 @@
       else if (t.want === undefined) { let m = 1e9; for (const P of G.paths) for (let d = 0; d < P.len; d += 8) { const p = EOA.posAt(P, d), q = Math.hypot(p.x - t.x, p.y - t.y); if (q < m) { m = q; t.want = Math.atan2(-(p.y - t.y), p.x - t.x); } } t.yaw = t.want; if (t.type === 'pastora') t.yaw = t.want = this.world.portrait ? 0 : -1.2; }
       t.yaw = angLerp(t.yaw === undefined ? t.want : t.yaw, t.want, Math.min(1, this.dt * 12));
       if (t.lv !== t.level) { t.lv = t.level; t.pop = 0.35; } if (t.pop > 0) t.pop -= this.dt;
+      // Presa de una mantis: viaja a sus garras y vuelve a su sitio al soltarla
+      if (t.held && t.held.alive && t.held.rx !== undefined) t.grabPos = t.held; t.lift = Math.max(0, Math.min(1, (t.lift || 0) + (t.held ? 5 : -4) * this.dt)); if (t.lift > 0 && t.grabPos) { this.captive(t, lv); return; }
       const pop = t.pop > 0 ? 1 + Math.sin((t.pop / 0.35) * PI) * 0.18 : 1, k = Math.max(0, t.anim / 0.18), atk = Math.sin(k * PI), off = t.off > 0, fw = t.s.melee ? atk * 0.26 : -atk * 0.05;
       gl.add(`base:${t.type}:${lv}`, x, H - 0.02, z, pop * EOA.STAND, { yaw: 0.35 }); if (t.level > 4) gl.add(`rango:${t.type}:${t.level}`, x, H - 0.02, z, pop * EOA.STAND, { yaw: 0.35 });
       gl.add(modelOf(t), x + Math.cos(t.yaw) * fw, H + EOA.BASE_Y[lv] * EOA.STAND * (t.type === 'pastora' ? 0.6 : 1), z - Math.sin(t.yaw) * fw, EOA.ANT * pop * (lv === 4 ? 1.14 + (t.level - 4) * 0.04 : 0.94 + lv * 0.04), { yaw: t.yaw, atk: off ? 0 : atk, walk: 1.6, sy: 1 + Math.sin(gl.time * 3 + t.id) * 0.018 - atk * 0.05, tint: off ? [0.75, 0.75, 0.8, 0.55] : null });
@@ -126,17 +131,27 @@
       if (G.rage > 0 && Math.random() < this.dt * 9) this.p({ x: x + (Math.random() - 0.5) * 0.7, y: H + 0.3, z: z + (Math.random() - 0.5) * 0.7, vy: 1.2, t: 0.8, c: col('#ff8ad0'), s0: 0.14, add: 0.8 });
       if (t.type === 'fuego' && Math.random() < this.dt * 5) this.p({ x: x + Math.cos(t.yaw) * 0.5, y: H + 0.85, z: z - Math.sin(t.yaw) * 0.38, vy: 0.9, t: 0.6, c: col('#ff9a3a'), s0: 0.07, add: 1 });
     }
+    captive(t, lv) {
+      const e = t.grabPos, k = t.lift * t.lift * (3 - 2 * t.lift), x = t.x / U, z = t.y / U, H = EOA.PLATEAU, y0 = H + EOA.BASE_Y[lv] * EOA.STAND, cx = Math.cos(e.yaw || 0), cz = -Math.sin(e.yaw || 0), gx = e.rx + cx * 0.62, gy = e.ry + 0.62, gz = e.rz + cz * 0.62, w = Math.sin(this.gl.time * 26) * 0.16 * k;
+      this.gl.add(`base:${t.type}:${lv}`, x, H - 0.02, z, EOA.STAND, { yaw: 0.35 }); if (t.level > 4) this.gl.add(`rango:${t.type}:${t.level}`, x, H - 0.02, z, EOA.STAND, { yaw: 0.35 });
+      this.gl.add(modelOf(t), x + (gx - x) * k, y0 + (gy - y0) * k + Math.sin(k * PI) * 0.7, z + (gz - z) * k, EOA.ANT * (1 - k * 0.2), { yaw: (e.yaw || 0) + PI / 2 + w, pitch: w + k * 0.3, walk: this.gl.time * 20, tint: [1, 0.45, 0.3, 0.12 * k] });
+    }
     /* Quien va por un túnel no se ve: lo delata el serrín que cae del techo */
     under(e) { e.rx = undefined; e.walk = (e.walk || 0) + this.dt * 7; if (Math.random() < this.dt * 5) this.p({ x: e.x / U + (Math.random() - 0.5) * 0.4, y: EOA.PLATEAU + 0.62, z: e.y / U + (Math.random() - 0.5) * 0.4, vy: 0.7, g: 1.6, t: 0.6, c: col(e.def.burrow ? '#c8e07a' : '#e8c890'), s0: 0.1, s1: 0.05, k: 1, a: 0.9 }); }
-    enemy(e) {
+    enemy(e, G) {
       if (e.def.giant) return;
       if (e.safe) { this.under(e); return; }
       const D = e.def, p = this.at(e.path, e.d, e.off), [s0] = EOA.BODY[e.type], y0 = this.hy(p.x, p.z) + 0.01; let y = D.fly ? 1.35 + Math.sin(e.t * 4) * 0.09 : y0, pitch = 0; if (D.decoy) y += Math.max(0, 1 - e.t * 2.2) ** 2 * 5;
       if (e.leap > 0) { const k = e.leap / D.leap.t; y += Math.sin(k * PI) * (D.boss ? 0.95 : 0.6); pitch = Math.cos(k * PI) * -0.5; }
-      e.yaw = e.yaw === undefined ? p.yaw : angLerp(e.yaw, p.yaw, Math.min(1, this.dt * 10)); const k = e.stun > 0 || e.held > 0 ? 0 : e.slowT > 0 ? e.slowF : 1; e.walk = (e.walk || 0) + this.dt * k * (D.boss ? 5 : 7 + D.speed * 0.16) * (e.angry ? 1.8 : 1);
+      const face = e.grip ? Math.atan2(-(e.grip.t.y / U - p.z), e.grip.t.x / U - p.x) : p.yaw; e.yaw = e.yaw === undefined ? face : angLerp(e.yaw, face, Math.min(1, this.dt * 10)); const k = e.stun > 0 || e.held > 0 || e.grip ? 0 : e.slowT > 0 ? e.slowF : 1; e.walk = (e.walk || 0) + this.dt * k * (D.boss ? 5 : 7 + D.speed * 0.16) * (e.angry ? 1.8 : 1);
       const grow = Math.min(1, 0.25 + (e.d / 14) * 0.75), s = s0 * (e.path.segs.length === 1 && !D.fly ? 1 : grow); Object.assign(e, { rx: p.x, ry: y, rz: p.z });
-      const tint = e.flash > 0 ? [1.3, 1.1, 0.8, D.boss ? 0.13 : 0.38] : e.poison ? [0.3, 0.75, 0.04, 0.32] : e.burn ? [1, 0.25, 0.02, 0.35] : e.slowT > 0 ? [0.7, 0.85, 1, 0.2] : e.angry ? [0.9, 0.12, 0.04, 0.2] : null;
-      this.gl.add(e.type, p.x, y, p.z, s, { yaw: e.yaw, pitch, walk: e.walk, tint, atk: e.disCd > (D.disable ? D.disable.cd - 0.4 : 99) ? 1 : 0, sy: D.boss ? 1 + Math.sin(e.t * 3) * 0.02 : 1 });
+      if (D.stealth) { e.cam = (e.cam === undefined ? 1 : e.cam) + ((G.camo(e) ? 1 : 0) - (e.cam === undefined ? 1 : e.cam)) * Math.min(1, this.dt * 6); if (e.cam > 0.6 && Math.random() < this.dt * 2.5) this.p({ x: p.x + (Math.random() - 0.5) * 0.7, y: y + 0.3 + Math.random() * 0.7, z: p.z, vy: 0.15, t: 0.8, c: col('#dfe8a0'), s0: 0.05, k: 1, a: 0.7 }); }
+      const tint = e.cam > 0.03 && !(e.flash > 0) ? [...this.world.floor, 0.8 * e.cam] : e.flash > 0 ? [1.3, 1.1, 0.8, D.boss ? 0.13 : 0.38] : e.poison ? [0.3, 0.75, 0.04, 0.32] : e.burn ? [1, 0.25, 0.02, 0.35] : e.slowT > 0 ? [0.7, 0.85, 1, 0.2] : e.angry ? [0.9, 0.12, 0.04, 0.2] : null;
+      if (D.ball) {
+        e.turn = (e.turn === undefined ? 1 : e.turn) + ((e.ball ? 1 : 0) - (e.turn === undefined ? 1 : e.turn)) * Math.min(1, this.dt * 7); pitch = -0.32 * e.turn; y += 0.1 * e.turn;
+        if (e.ball) { const B = e.ball, q = B.hp / B.max, r = (0.36 + 0.12 * q) * grow, bx = B.x / U, bz = B.y / U; if (B.flash > 0) B.flash -= this.dt; Object.assign(B, { rx: bx, ry: this.hy(bx, bz) + r * 2, rz: bz }); this.gl.add('bola', bx, this.hy(bx, bz) + r, bz, r, { yaw: p.yaw, pitch: -e.d / U / r, tint: B.flash > 0 ? [1.3, 1.1, 0.8, 0.3] : null }); if (k && Math.random() < this.dt * 5) this.smoke(bx, 0.1, bz, 1, '#a08560', 0.14, 0.3); }
+      }
+      this.gl.add(e.type, p.x, y, p.z, s, { yaw: e.yaw + (e.turn || 0) * PI, pitch, walk: e.walk, tint, atk: e.grip ? Math.min(1, (D.grab.t - e.grip.k) * 7) : e.disCd > (D.disable ? D.disable.cd - 0.4 : 99) ? 1 : 0, sy: D.boss ? 1 + Math.sin(e.t * 3) * 0.02 : 1 });
       if (e.poison && Math.random() < this.dt * 7) this.p({ x: p.x, y: y + 0.4, z: p.z, vy: 0.7, t: 0.6, c: col('#b8f03a'), s0: 0.1, k: 1, a: 0.8 });
       if (e.burn && Math.random() < this.dt * 14) this.p({ x: p.x + (Math.random() - 0.5) * 0.3, y: y + 0.3, z: p.z, vy: 1.3, t: 0.45, c: col('#ff8a2a'), s0: 0.2, add: 1 });
       if (e.slowT > 0 && Math.random() < this.dt * 4) this.p({ x: p.x, y: y0 + 0.08, z: p.z, t: 0.5, c: [1, 1, 1], s0: 0.24, s1: 0.3, k: 2, a: 0.6 });
@@ -146,7 +161,7 @@
       const gl = this.gl, dt = this.dt || 0, w = this.world;
       for (const e of G.enemies) if (e.def.giant && !this.giants.has(e.id)) this.giants.set(e.id, { e, k: 0, l: 0, at: null });
       // Los ojos del gato vigilan desde el fondo mientras no ataca
-      for (const [, v] of this.giants) if (v.e.type === 'gato' && v.e.alive) { v.o = (v.o || 0) + ((v.e.st === 'lejos' ? 1 : 0) - (v.o || 0)) * Math.min(1, dt * 4); const b = Math.abs(Math.sin(gl.time * 0.9)) < 0.05 ? 0.08 : 1, ex = 13.4; if (v.o > 0.05) gl.add('ojosG', ex, 1.9, -3.2, 0.9, { yaw: -PI / 2, sy: v.o * b, em: 0.5 }); }
+      for (const [, v] of this.giants) if (v.e.type === 'gato' && v.e.alive) { v.o = (v.o || 0) + ((v.e.st === 'lejos' ? 1 : 0) - (v.o || 0)) * Math.min(1, dt * 4); const b = Math.abs(Math.sin(gl.time * 0.9)) < 0.05 ? 0.08 : 1, ex = 13.4; if (v.o > 0.02) gl.add('gatoC', ex, 1.35 - (1 - v.o) * 5, -1.9, 0.9, { em: 0.16, yaw: -PI / 2 + Math.sin(gl.time * 0.5) * 0.06 }); if (v.o > 0.6) gl.add('ojosG', ex, 1.35, -1.8, 0.9, { yaw: -PI / 2, sy: b, em: 0.4 }); }
       for (const [id, v] of this.giants) {
         const e = v.e, warn = e.alive && e.st === 'avisa', out = e.alive && !e.hidden, to = out ? 1 : warn ? (e.type === 'lagartija' ? 0.22 : 0.55) : 0, x = e.x / U, z = e.y / U;
         if (warn && v.st !== 'avisa') { v.at = null; } v.st = e.alive ? e.st : 'fin';
@@ -157,7 +172,7 @@
         const bead = (px, py, pz, s, o) => gl.add('lengua', px, py, pz, s, Object.assign({ tint }, o));
         if (e.type === 'sapo') {
           if (!v.at) { const hx = tx < 10 ? Math.max(2.6, Math.min(6.4, tx)) : Math.max(13.6, Math.min(17.4, tx)); v.at = { x: hx, yaw: Math.atan2(-(tz - 0.1), tx - hx) * 0.6 - (PI / 2) * 0.4 }; }
-          const q = v.at, back = (1 - v.k) * 7.5, cx = Math.cos(q.yaw), sz = -Math.sin(q.yaw), mx = q.x - cx * back, mz = 0.1 - sz * back, y = -0.1 + Math.min(0.9, this.hy(mx, mz)) - (1 - v.k) * 1.2; gl.add('sapoG', mx, y + wob, mz, 0.8, { yaw: q.yaw, tint });
+          const q = v.at, back = (1 - v.k) * 7.5, cx = Math.cos(q.yaw), sz = -Math.sin(q.yaw), mx = q.x - cx * back, mz = 0.1 - sz * back, y = -0.1 + Math.min(0.9, this.hy(mx, mz)) - (1 - v.k) * 1.2; gl.add('sapoG', mx, y + wob, mz, 0.8, { yaw: q.yaw, tint, atk: v.l });
           if (v.l > 0.03) { const ex = mx + (tx - mx) * v.l, ez = mz + (tz - mz) * v.l, n = Math.max(6, Math.ceil(Math.hypot(ex - mx, ez - mz) / 0.17)); for (let i = 0; i <= n; i++) { const u = i / n, end = u > 0.93; bead(mx + (ex - mx) * u + Math.sin(u * 9 + t * 7) * 0.05, y + 0.8 + (gy + 0.18 - y - 0.8) * u + Math.sin(u * PI) * 0.55, mz + (ez - mz) * u, end ? 0.85 : 0.46 - u * 0.08, end ? { sy: 0.6 } : {}); } }
         } else if (e.type === 'gato') {
           const up = 1 - v.k, tap = out ? Math.max(0, Math.sin(t * 3.4)) * 0.16 : 0; gl.add('gatoG', tx, gy + up * 11 + tap, tz - up * 6, 1, { yaw: -PI / 2 + Math.sin(t * 1.1) * 0.05, tint });
@@ -172,8 +187,8 @@
           for (let s = 2.4; s < end; s += 0.55) { const o = side(s); gl.add('lagartijaS', hx - cx * s - cz * o, hy + up(s) + wob, hz - cz * s + cx * o, 0.66 + Math.min(0.5, (s - 2.4) * 0.11), { yaw: q.yaw - Math.cos(s * 0.75 - t * 1.6) * 0.2, tint }); }
           for (const s of [5, 11]) if (s < end) for (const m of [-1, 1]) { const x = hx - cx * s, z = hz - cz * s; gl.add('lagartijaP', x, Math.max(0.1, Math.min(1.2, this.hy(x, z))), z, 1, { yaw: q.yaw + m * Math.sin(back * 1.6) * 0.3, sz: m, tint }); }
         } else {
-          const p = this.at(e.path, 30, 0), back = (1 - v.k) * 6, mx = p.x - Math.cos(p.yaw) * back, mz = p.z + Math.sin(p.yaw) * back; gl.add('osoG', mx, 0.12 + wob * 0.6 + (1 - v.k) * 0.8, mz, 1, { yaw: p.yaw + Math.sin(t * 0.9) * 0.05, tint });
-          const to = 30 + (e.d - 30) * v.l; if (v.l > 0.02) for (let d = 28; d <= to; d += 4.2) { const q = this.at(e.path, d, Math.sin(d * 0.09 + t * 3) * 3.2 * Math.min(1, (d - 28) / 40)), end = to - d < 9; bead(q.x, Math.max(0.05, this.hy(q.x, q.z)) + 0.14 + Math.max(0, 0.25 - (d - 28) * 0.01), q.z, end ? 0.46 : 0.31); }
+          const D0 = Math.max(30, Math.min(72, e.d - 16)), p = this.at(e.path, D0, 0), back = (1 - v.k) * 6, mx = p.x - Math.cos(p.yaw) * back, mz = p.z + Math.sin(p.yaw) * back; gl.add('osoG', mx, 0.12 + wob * 0.6 + (1 - v.k) * 0.8, mz, 1, { yaw: p.yaw + Math.sin(t * 0.9) * 0.05, tint });
+          const to = D0 + (e.d - D0) * v.l; if (v.l > 0.02) for (let d = D0 - 2; d <= to; d += 4.2) { const q = this.at(e.path, d, Math.sin(d * 0.09 + t * 3) * 3.2 * Math.min(1, (d - D0 + 2) / 40)), end = to - d < 9; bead(q.x, Math.max(0.05, this.hy(q.x, q.z)) + 0.14 + Math.max(0, 0.25 - (d - D0 + 2) * 0.01), q.z, end ? 0.46 : 0.31); }
         }
         if (!dt) continue;
         // Aviso en el suelo: la sombra del pico crece; un aro marca dónde pegar
@@ -203,7 +218,7 @@
       this.scenery(G, ui);
       // Entradas todavía tapiadas: tiemblan cuando los invasores excavan al otro lado
       if (G.map.abre && !view.title) G.map.abre.forEach((n, i) => { if (n <= Math.max(1, G.wave)) return; const p = this.at(G.paths[i], 40, 0), dig = n === G.wave + 1, q = dig ? Math.sin(gl.time * 34) * 0.012 : 0; gl.add('derrumbe', p.x + q, 0, p.z, 1.25, { yaw: p.yaw }); if (dig && Math.random() < (this.dt || 0) * 7) this.p({ x: p.x, y: 0.7, z: p.z + (Math.random() - 0.5), vy: 0.5, g: 1.6, t: 0.7, c: col('#b08a64'), s0: 0.09, s1: 0.04, k: 1, a: 0.9 }); });
-      for (const t of G.towers) this.tower(G, t); for (const e of G.enemies) this.enemy(e); this.giant(G); for (const q of G.shots) this.shot(q);
+      for (const t of G.towers) this.tower(G, t); for (const e of G.enemies) this.enemy(e, G); this.giant(G); for (const q of G.shots) this.shot(q);
       for (const a of G.swarm) if (a.x !== undefined) { const p = this.at(a.path, Math.max(0, a.d), a.off); gl.add('enjambre', p.x, this.hy(p.x, p.z), p.z, 0.42, { yaw: p.yaw + PI, walk: a.t * 17, atk: a.cd > 0.2 ? 1 : 0 }); }
       this.foragers(G); for (const d of this.drops) gl.add('gota', d.x, d.t * 26, d.z, 1.5, {});
       const rings = [], sel = ui.selected; let hover = null;
@@ -270,6 +285,7 @@
       const unit = this.h / (this.dist * 0.51); // px por casilla aproximados
       for (const e of G.enemies) {
         if (e.rx === undefined || e.def.giant) continue; const [s, h] = EOA.BODY[e.type], [x, y] = this.screen(e.rx, e.ry + h * s + 0.12, e.rz), w = Math.max(16, unit * (e.def.boss ? 1.5 : 0.46)), t = e.def.boss ? 7 : 3;
+        if (e.ball && e.ball.rx !== undefined && e.ball.hp < e.ball.max) { const [bx, by] = this.screen(e.ball.rx, e.ball.ry + 0.12, e.ball.rz); o.fillStyle = 'rgba(20,12,8,.85)'; o.fillRect(bx - w / 2 - 1.5, by - 4.5, w + 3, 6); o.fillStyle = '#e0a850'; o.fillRect(bx - w / 2, by - 3, (w * Math.max(0, e.ball.hp)) / e.ball.max, 3); }
         if (e.hp < e.maxHp || e.def.boss) { const r = Math.max(0, e.hp / e.maxHp); o.fillStyle = 'rgba(20,12,8,.85)'; o.beginPath(); o.roundRect(x - w / 2 - 1.5, y - t - 1.5, w + 3, t + 3, 3); o.fill(); o.fillStyle = '#d8382e'; o.beginPath(); o.roundRect(x - w / 2, y - t, Math.max(2, w * r), t, 2); o.fill(); o.fillStyle = 'rgba(255,255,255,.35)'; o.fillRect(x - w / 2, y - t, Math.max(2, w * r), t * 0.35); if (e.def.boss) { o.fillStyle = 'rgba(12,16,20,.8)'; for (let i = 1; i < 10; i++) o.fillRect(x - w / 2 + (w * i) / 10, y - t, 1.5, t); } }
         if (e.stun > 0) { o.fillStyle = '#ffe27a'; for (let i = 0; i < 3; i++) { const a = this.gl.time * 6 + i * 2.1; o.beginPath(); o.arc(x + Math.cos(a) * unit * 0.3, y - t - 5 + Math.sin(a) * 4, 2.6, 0, 7); o.fill(); } }
       }

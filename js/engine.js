@@ -248,8 +248,9 @@
       const e = {
         id: this.nextId++, type, def, pathIndex, path, d: frac * path.len, scale, hp: def.hp * scale, maxHp: def.hp * scale, armor: def.armor || 0,
         off: def.boss ? 0 : (this.rnd() - 0.5) * 9, face: 1, slowT: 0, slowF: 1, stun: 0, poison: null, burn: null, vuln: 1,
-        leapCd: def.leap ? def.leap.cd * (0.5 + this.rnd()) : 0, leap: 0, disCd: def.disable ? def.disable.cd * 0.6 : 0, flash: 0, alive: true, t: this.rnd() * 10,
+        leapCd: def.leap ? def.leap.cd * (0.5 + this.rnd()) : 0, leap: 0, grabCd: def.grab ? 1.5 : 0, disCd: def.disable ? def.disable.cd * 0.6 : 0, flash: 0, alive: true, t: this.rnd() * 10,
       };
+      if (def.ball) e.ball = { hp: def.ball.hp * scale, max: def.ball.hp * scale, x: 0, y: 0 };
       if (def.giant) Object.assign(e, { hidden: true, st: 'lejos', k: 1.5, got: 0 });
       this.move(e, 0); this.enemies.push(e);
       if (!this.seen[type]) { this.seen[type] = true; this.emit('new', { type }); }
@@ -260,6 +261,7 @@
       const p = posAt(e.path, e.d);
       e.x = p.x - p.dy * e.off; e.y = p.y + p.dx * e.off;
       e.safe = !e.def.giant && !e.def.decoy && this.under(e.path, e.d);
+      if (e.ball) { const q = posAt(e.path, Math.min(e.path.len, e.d + e.def.ball.gap)); e.ball.x = q.x - q.dy * e.off; e.ball.y = q.y + q.dx * e.off; }
       if (Math.abs(p.dx) > 0.2) e.face = p.dx > 0 ? 1 : -1;
     }
 
@@ -269,9 +271,13 @@
       if (!o.pierce && e.armor) amount = Math.max(amount * 0.25, amount - e.armor);
       e.hp -= amount * e.vuln; if (e.def.giant) e.got += amount * e.vuln;
       if (!o.dot) e.flash = 0.08;
+      if (e.def.stealth) e.shown = e.def.stealth.t;
+      if (e.grip && e.hp > 0 && (e.grip.got += amount * e.vuln) >= e.def.grab.free * e.maxHp) this.release(e, true);
       if (e.hp <= 0) this.kill(e, o.src);
     }
     kill(e, src) {
+      if (e.grip) this.release(e, true);
+      if (e.ball) this.hitBall(e, Infinity);
       e.alive = false; this.kills++; if (src) src.kills++;
       this.food += e.def.reward;
       this.emit('die', { x: e.x, y: e.y, type: e.type, n: e.def.reward, boss: !!e.def.boss });
@@ -308,12 +314,39 @@
       if (s.exec && e.alive && e.hp < e.maxHp * (e.def.boss ? s.exec / 4 : s.exec)) { this.emit('exec', { x: e.x, y: e.y }); this.kill(e, src); }
     }
     remaining(e) { return e.path.len - e.d; }
+    /* Pelotero: su bola recibe los disparos dirigidos a él o a quien camina justo detrás */
+    guard(e) {
+      if (e.def.fly || e.def.boss || e.hidden || e.def.decoy) return null; if (e.ball) return e;
+      return this.enemies.find((q) => q.alive && q.ball && !q.safe && q.path === e.path && e.d <= q.d + 2 && q.d - e.d < q.def.ball.cover) || null;
+    }
+    hitBall(q, n) {
+      q.ball.hp -= n; q.ball.flash = 0.08; if (q.ball.hp > 0) return;
+      this.emit('bolarota', { x: q.ball.x, y: q.ball.y }); q.ball = null;
+    }
+    /* Mantis: camuflada salvo que la hieran, cargue con una hormiga o pase muy cerca de quien mira */
+    camo(e) { return !!e.def.stealth && !(e.shown > 0) && !e.grip; }
+    release(e, free) {
+      const g = e.grip; e.grip = null; e.grabCd = e.def.grab.cd; if (g.t.held === e) { g.t.held = null; g.t.off = 0; }
+      if (free) e.stun = Math.max(e.stun, 0.6);
+      this.emit('libera', { x: e.x, y: e.y, tx: g.t.x, ty: g.t.y, free });
+    }
+    updateGrab(e, dt) { // devuelve true mientras está quieta con su presa
+      const D = e.def.grab; if (e.shown > 0) e.shown -= dt;
+      if (e.grip) {
+        const g = e.grip; g.k -= dt; if (g.k <= 0 || !this.towers.includes(g.t)) { this.release(e, false); return false; }
+        g.t.off = Math.max(g.t.off, 0.1); return true;
+      }
+      if ((e.grabCd -= dt) > 0 || e.safe) return false;
+      const t = this.towers.filter((t) => t.off <= 0 && Math.hypot(t.x - e.x, t.y - e.y) < D.r).sort((a, b) => b.level - a.level || b.kills - a.kills)[0];
+      if (!t) { e.grabCd = 0.4; return false; }
+      e.grip = { t, k: D.t, got: 0 }; t.off = 0.1; t.held = e; this.emit('atrapa', { x: e.x, y: e.y, tx: t.x, ty: t.y }); return true;
+    }
     targets(t) {
       const r2 = t.s.range * t.s.range, a = [];
       for (const e of this.enemies) {
         if (!e.alive || e.hidden || e.safe || (e.def.fly && !t.s.air) || e.x < 2 || e.x > EOA.W - 2 || e.y < 2 || e.y > EOA.H - 2) continue;
         const q = (e.x - t.x) ** 2 + (e.y - t.y) ** 2;
-        if (q <= r2) { e._q = q; a.push(e); }
+        if (q <= r2 && !(q > (e.def.stealth ? e.def.stealth.see ** 2 : 0) && this.camo(e))) { e._q = q; a.push(e); }
       }
       const by = {
         primero: (p, q) => this.remaining(p) - this.remaining(q), ultimo: (p, q) => this.remaining(q) - this.remaining(p),
@@ -343,12 +376,18 @@
       }
     }
     updateShot(p, dt) {
-      if (p.e.alive) { p.tx = p.e.x; p.ty = p.e.y - (p.e.def.fly ? 8 : 0); }
+      const G = p.e.alive && this.guard(p.e);
+      if (G) { p.tx = G.ball.x; p.ty = G.ball.y; } else if (p.e.alive) { p.tx = p.e.x; p.ty = p.e.y - (p.e.def.fly ? 8 : 0); }
       const dx = p.tx - p.x, dy = p.ty - p.y, l = Math.hypot(dx, dy), step = p.speed * dt;
       p.ang = Math.atan2(dy, dx);
       if (l > step) { p.x += (dx / l) * step; p.y += (dy / l) * step; return; }
       p.done = true;
       this.emit('hit', { x: p.tx, y: p.ty, kind: p.kind, r: p.s.splash });
+      if (G) { // la bola se lo queda todo; la explosión solo alcanza a quien no cubre
+        this.hitBall(G, p.s.dmg + (p.s.poison ? p.s.poison.dps : 0) + (p.s.burn ? p.s.burn.dps : 0));
+        if (p.s.splash) for (const e of this.enemies.slice()) if (e.alive && e !== p.e && (p.s.air || !e.def.fly) && Math.hypot(e.x - p.tx, e.y - p.ty) <= p.s.splash && !this.guard(e)) this.impact(e, p.s, p.src);
+        return;
+      }
       if (p.s.cloud) { this.zones = this.zones.filter((z) => z.src !== p.src); this.zones.push({ fx: 'nube', x: p.tx, y: p.ty, r: 32, t: p.s.cloud, T: p.s.cloud, tick: 0.2, dps: p.s.poison.dps, src: p.src }); }
       if (p.s.echo) this.blasts.push({ x: p.tx, y: p.ty, t: 0.4, s: { ...p.s, dmg: p.s.dmg * p.s.echo, echo: 0 }, src: p.src });
       if (p.s.line) {
@@ -374,9 +413,10 @@
       }
       if (D.burrow && e.safe) e.hp = Math.min(e.maxHp, e.hp + D.burrow * e.scale * dt);
       if (e.slowT > 0) e.slowT -= dt;
-      if (e.stun > 0) { e.stun -= dt; return; }
+      if (e.stun > 0) { if (e.grip) this.release(e, true); e.stun -= dt; return; }
       if (D.giant) { this.updateGiant(e, dt); return; }
       if (D.decoy) { if ((e.life = (e.life === undefined ? D.decoy : e.life) - dt) <= 0) { e.alive = false; this.emit('crumble', { x: e.x, y: e.y }); } return; }
+      if (D.grab && this.updateGrab(e, dt)) return;
       if (D.disable) {
         e.disCd -= dt;
         if (e.disCd <= 0) {
@@ -388,7 +428,7 @@
       }
       if (!e.def.boss && !e.safe && !(e.leap > 0) && this.zones.some((z) => (z.fx === 'migas' || (z.fx === 'rama' && !D.fly)) && Math.hypot(e.x - z.x, e.y - z.y) < z.r)) { e.held = 0.15; return; }
       if (e.held > 0) e.held -= dt;
-      let v = D.speed * (e.slowT > 0 ? e.slowF : 1);
+      let v = D.speed * (e.slowT > 0 ? e.slowF : 1) * (D.ball && !e.ball ? D.ball.rush : 1);
       if (this.luz && this.luz.on) { // sorprendidos: quietos un momento y luego a la carrera
         const M = this.map.luz; if (!D.bold && this.luz.t < M.still) { if (!(e.leap > 0)) { e.held = 0.15; return; } } else v *= M.run;
       }
@@ -396,6 +436,8 @@
         if (e.leap > 0) { e.leap -= dt; v += D.leap.dist / D.leap.t; }
         else if ((e.leapCd -= dt) <= 0) { e.leap = D.leap.t; e.leapCd = D.leap.cd; }
       }
+      const G = !D.ball && !(e.leap > 0) && this.guard(e); // en fila tras la bola: no adelantan a quien los cubre
+      if (G && e.d + v * dt > G.d - 12) v = Math.max(0, Math.min(v, (G.d - 12 - e.d) / dt));
       this.move(e, v * dt);
       if (e.d >= e.path.len - 14) {
         e.alive = false; this.lives = Math.max(0, this.lives - D.dmg);
@@ -452,6 +494,7 @@
       }
       k.d -= step; const p = posAt(k.path, Math.max(0, k.d)); k.x = p.x; k.y = p.y; k.dx = -p.dx; k.dy = -p.dy;
       for (const e of this.enemies.slice()) if (e.alive && !e.hidden && !e.def.fly && !k.hits.has(e) && Math.hypot(e.x - k.x, e.y - k.y) < EOA.PROPS.piedra.r + (e.def.boss ? 10 : 0)) {
+        if (e.ball) this.hitBall(e, Infinity);
         k.hits.add(e); this.emit('bite', { x: e.x, y: e.y }); this.impact(e, { dmg: k.dmg, pierce: true, deep: true, stun: { p: 1, t: 0.8 } });
       }
       if (k.d <= k.end) { k.done = true; this.emit('crumble', { x: k.x, y: k.y }); }
